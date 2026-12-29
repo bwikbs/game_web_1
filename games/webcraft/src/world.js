@@ -29,6 +29,9 @@ const FACES = [
     { pos: [0, 1, 1], uv: [0, 1] }, { pos: [1, 1, 1], uv: [1, 1] } ] },
 ];
 
+// 8방향 이웃. 면은 4방향, AO는 대각선까지 1칸을 본다
+const NEIGHBORS = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+
 const idx = (x, y, z) => y * CHUNK * CHUNK + z * CHUNK + x;
 
 export class World {
@@ -184,17 +187,12 @@ export class World {
     if (!chunk) return;
     chunk[idx(lx, gy, lz)] = id;
     this.dirty.add(ck);
-    if (lx === 0) this.dirty.add(this.key(cx - 1, cz));
-    if (lx === 15) this.dirty.add(this.key(cx + 1, cz));
-    if (lz === 0) this.dirty.add(this.key(cx, cz - 1));
-    if (lz === 15) this.dirty.add(this.key(cx, cz + 1));
+    for (const [dx, dz] of NEIGHBORS) this.dirty.add(this.key((gx + dx) >> 4, (gz + dz) >> 4));
   }
 
   buildChunkMesh(cx, cz) {
     this.ensureData(cx, cz);
-    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      this.ensureData(cx + dx, cz + dz);
-    }
+    for (const [dx, dz] of NEIGHBORS) this.ensureData(cx + dx, cz + dz);
     const chunk = this.chunks.get(this.key(cx, cz));
     const ox = cx * CHUNK, oz = cz * CHUNK;
 
