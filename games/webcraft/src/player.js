@@ -173,6 +173,13 @@ export class Player {
     let dy = this.vel.y * dt;
     for (; dy < -1 && !this.onGround; dy++) this.moveAxis('y', -1);
     if (!this.onGround) this.moveAxis('y', dy);
+    // 서 있을 때는 바닥에서 EPS만큼 떠 있어, 짧은 dt의 낙하로는 닿지 않는다 → 바로 아래에 바닥이 있으면 서 있는 것으로 본다
+    if (!this.onGround && this.vel.y <= 0) {
+      const y = this.pos.y;
+      this.pos.y -= 2 * EPS;
+      this.onGround = this.collides();
+      this.pos.y = y;
+    }
 
     // 낙사 방지 (월드 밖으로 떨어지면 리스폰)
     if (this.pos.y < -10) this.spawn();
