@@ -29,6 +29,7 @@ export class Player {
       this.keys.add(e.code);
     });
     document.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => this.keys.clear()); // 포커스를 잃으면 keyup이 오지 않는다
     document.addEventListener('mousemove', (e) => {
       if (!this.enabled) return;
       this.yaw -= e.movementX * 0.0024;

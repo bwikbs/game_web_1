@@ -132,6 +132,7 @@ window.addEventListener('pageshow', (e) => {
 
 // ── 포인터락 / 오버레이 ─────────────────────────────────
 const overlay = document.getElementById('overlay');
+let started = false;
 overlay.addEventListener('click', () => {
   sfx.unlock();
   renderer.domElement.requestPointerLock();
@@ -147,6 +148,8 @@ document.getElementById('new-game').addEventListener('click', (e) => {
 document.addEventListener('pointerlockchange', () => {
   player.enabled = document.pointerLockElement === renderer.domElement;
   overlay.style.display = player.enabled ? 'none' : 'flex';
+  if (player.enabled) started = true;
+  else player.keys.clear();
 });
 
 // ── 블록 캐기 / 설치 ─────────────────────────────────────
@@ -191,8 +194,8 @@ window.__game = { world, player, camera, sky, sfx, net };
 
 // 발소리/착지/입수 사운드 상태
 const prevPos = player.pos.clone();
-let prevInWater = false;
-let prevOnGround = false;
+let prevInWater = player.inWater();
+let prevOnGround = true;
 let walkAcc = 0;
 
 function updateSfx() {
@@ -211,17 +214,23 @@ function updateSfx() {
   prevPos.copy(player.pos);
 }
 
-const clock = new THREE.Clock();
+const timer = new THREE.Timer();
+timer.connect(document); // 숨은 탭에서 돌아올 때 delta가 튀지 않게
 function loop() {
   requestAnimationFrame(loop);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  timer.update();
+  const delta = timer.getDelta();
+  const dt = Math.min(delta, 0.05);
+  // 월드가 확정되기 전, 시작 전, 싱글의 일시정지에서는 멈춘다 (멀티는 남에게 계속 보이므로 진행)
+  const paused = !net.ready || (!player.enabled && !(started && net.connected));
+  const simDt = paused ? 0 : dt;
 
-  player.update(net.ready ? dt : 0); // 월드가 확정되기 전에는 제자리에 멈춤
-  updateSfx();
+  player.update(simDt); // 멈춰 있어도 카메라는 여기서 놓는다
+  if (!paused) updateSfx(); // dt가 0이면 onGround가 꺼져 재개할 때 착지음이 난다
   net.update(dt);
   world.update(player.pos.x, player.pos.z, RADIUS);
 
-  const brightness = sky.update(dt, camera);
+  const brightness = sky.update(simDt, camera);
   world.matSolid.color.setScalar(brightness);
   world.matTrans.color.setScalar(brightness);
 
@@ -234,7 +243,7 @@ function loop() {
   }
 
   frames++;
-  fpsTimer += dt;
+  fpsTimer += delta;
   if (fpsTimer >= 0.5) {
     fpsEl.textContent = Math.round(frames / fpsTimer) + ' FPS';
     frames = 0; fpsTimer = 0;

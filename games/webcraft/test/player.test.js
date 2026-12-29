@@ -41,3 +41,21 @@ test('unstick은 박힌 플레이어만 지면으로 올린다', () => {
   player.unstick();
   assert.equal(player.pos.y, GROUND + 5.3);
 });
+
+test('dt가 0이면 공중에서도 움직이지 않는다 (일시정지)', () => {
+  const { player } = flat();
+  player.pos.set(8.5, GROUND + 5, 8.5);
+  player.vel.set(1, -3, 1);
+  player.update(0);
+  assert.deepEqual(player.pos.toArray(), [8.5, GROUND + 5, 8.5]);
+  assert.deepEqual(player.vel.toArray(), [1, -3, 1]);
+  assert.equal(player.camera.position.x, 8.5);
+});
+
+test('창이 포커스를 잃으면 눌린 키를 놓는다', () => {
+  const { player } = flat();
+  document.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyW' }));
+  assert.ok(player.keys.has('KeyW'));
+  window.dispatchEvent(new Event('blur'));
+  assert.equal(player.keys.size, 0);
+});
