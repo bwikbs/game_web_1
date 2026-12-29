@@ -9,17 +9,26 @@ const { BLOCK } = await import('../src/blocks.js');
 const RADIUS = 5;
 const WANTED = 89; // 반경 5 안의 청크 수
 
-test('멀어진 청크 데이터는 해제되고, 돌아오면 수정 내역까지 복원된다', () => {
+test('멀어진 청크 데이터는 해제되고, 돌아오면 수정 내역까지 복원된다', (t) => {
+  t.mock.method(performance, 'now', () => 0); // 예산이 끝나지 않아 update 한 번에 모두 로드한다
   const world = new World(new THREE.Scene());
   world.ensureData(0, 0);
   world.setBlock(1, 40, 2, BLOCK.BRICK);
   world.setBlock(3, 40, 2, BLOCK.GLASS, true);
   const before = world.chunks.get('0,0');
-  for (let i = 0; i <= 40; i++) world.update(i * 16, 0, RADIUS);
+  for (let i = 0; i <= 15; i++) world.update(i * 16, 0, RADIUS);
   assert.ok(!world.hasData(0, 0));
-  assert.ok(world.chunks.size < 260, `남은 청크 개`);
+  assert.ok(world.chunks.size < 260, `남은 청크 ${world.chunks.size}개`);
 
-  while (!world.meshes.has('0,0')) world.update(0, 0, RADIUS);
+  // 뒤에 남은 메시까지 모두 이웃 데이터가 있어야 한다
+  assert.ok(world.meshes.size > WANTED);
+  for (const k of world.meshes.keys()) {
+    const [cx, cz] = k.split(',').map(Number);
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++) assert.ok(world.hasData(cx + dx, cz + dz), k);
+  }
+
+  world.update(0, 0, RADIUS);
   assert.equal(world.getBlock(1, 40, 2), BLOCK.BRICK);
   assert.equal(world.getBlock(3, 40, 2), BLOCK.GLASS);
   assert.deepEqual(world.chunks.get('0,0'), before);
