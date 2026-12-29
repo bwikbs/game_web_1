@@ -171,13 +171,16 @@ export class World {
     const lx = gx & 15, lz = gz & 15;
     const lk = `${lx},${gy},${lz}`;
 
+    // 서버가 되돌려 준 내 수정 → 원격 기록으로 옮기면 세이브에서 사라진다
+    if (remote && this.edits.get(ck)?.get(lk) === id) return;
+
     // 좌표별 last-write-wins: 반대편 기록 제거 후 해당 맵에 기록
     const [into, other] = remote
       ? [this.netEdits, this.edits] : [this.edits, this.netEdits];
-    other.get(ck)?.delete(lk);
+    const moved = other.get(ck)?.delete(lk);
     if (!into.has(ck)) into.set(ck, new Map());
     into.get(ck).set(lk, id);
-    if (!remote) this.editsChanged = true;
+    if (!remote || moved) this.editsChanged = true;
 
     // 미로드 청크는 기록만 (생성 시 재적용) → 원격 edits 일괄 수신 시 히치 방지
     const chunk = this.chunks.get(ck);
