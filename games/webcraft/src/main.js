@@ -117,8 +117,18 @@ function persist() {
     time: sky.time,
   });
 }
-setInterval(persist, 5000);
+const saveTimer = setInterval(persist, 5000);
 window.addEventListener('beforeunload', persist);
+
+function stopSaving() {
+  clearInterval(saveTimer);
+  window.removeEventListener('beforeunload', persist);
+}
+// 뒤로 가기로 되살아난 페이지(bfcache)는 옛 상태로 세이브를 덮어쓰므로, 저장을 끄고 새로 읽는다
+window.addEventListener('pagehide', stopSaving);
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload();
+});
 
 // ── 포인터락 / 오버레이 ─────────────────────────────────
 const overlay = document.getElementById('overlay');
@@ -129,7 +139,7 @@ overlay.addEventListener('click', () => {
 document.getElementById('new-game').addEventListener('click', (e) => {
   e.stopPropagation();
   if (confirm('저장된 월드를 삭제하고 새로 시작할까요?')) {
-    window.removeEventListener('beforeunload', persist);
+    stopSaving();
     clearSave();
     location.reload();
   }
