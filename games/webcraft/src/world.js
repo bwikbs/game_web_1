@@ -32,6 +32,9 @@ const FACES = [
 // 8방향 이웃. 면은 4방향, AO는 대각선까지 1칸을 본다
 const NEIGHBORS = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
 
+// 새 청크 준비에 쓰는 프레임당 시간 (청크 하나의 생성·메싱은 나눌 수 없어 그만큼 넘칠 수 있다)
+const LOAD_BUDGET_MS = 5;
+
 const idx = (x, y, z) => y * CHUNK * CHUNK + z * CHUNK + x;
 
 export class World {
@@ -40,6 +43,7 @@ export class World {
     this.chunks = new Map();   // "cx,cz" -> Uint8Array
     this.meshes = new Map();   // "cx,cz" -> { solid, trans }
     this.dirty = new Set();
+    this.urgent = new Set();   // dirty 중 내 수정이 건드린 청크
     this.edits = new Map();    // "cx,cz" -> Map("lx,y,lz" -> id) : 내 수정 내역 (세이브 대상)
     this.netEdits = new Map(); // "cx,cz" -> Map("lx,y,lz" -> id) : 원격 수정 내역 (세이브 제외)
     this.editsChanged = false;
@@ -189,8 +193,11 @@ export class World {
     const chunk = this.chunks.get(ck);
     if (!chunk) return;
     chunk[idx(lx, gy, lz)] = id;
-    this.dirty.add(ck);
-    for (const [dx, dz] of NEIGHBORS) this.dirty.add(this.key((gx + dx) >> 4, (gz + dz) >> 4));
+    for (const [dx, dz] of [[0, 0], ...NEIGHBORS]) {
+      const k = this.key((gx + dx) >> 4, (gz + dz) >> 4);
+      this.dirty.add(k);
+      if (!remote) this.urgent.add(k);
+    }
   }
 
   buildChunkMesh(cx, cz) {
@@ -285,23 +292,39 @@ export class World {
     this.meshes.delete(this.key(cx, cz));
   }
 
-  // 플레이어 주변 청크 로드/언로드 (프레임당 예산 제한)
+  // 플레이어 주변 청크 로드/언로드
   update(px, pz, radius = 5) {
+    const end = performance.now() + LOAD_BUDGET_MS;
     const pcx = Math.floor(px) >> 4, pcz = Math.floor(pz) >> 4;
 
-    // 수정된 청크 재메싱 (메시가 있는 청크만, 프레임당 예산 제한)
-    let remeshBudget = 6;
-    for (const k of this.dirty) {
-      if (!this.meshes.has(k)) { this.dirty.delete(k); continue; }
-      if (remeshBudget <= 0) break;
-      const [cx, cz] = k.split(',').map(Number);
-      this.buildChunkMesh(cx, cz);
+    // 수정된 청크 재메싱 (메시가 있는 청크만). 나눠 갱신하면 경계에 구멍이 보이므로
+    // 내 수정은 밀린 원격 수정보다 먼저, 이웃까지 한 프레임에 모두 갱신한다
+    let remeshBudget = 4;
+    for (const k of new Set([...this.urgent, ...this.dirty])) {
+      if (this.meshes.has(k)) {
+        if (remeshBudget <= 0 && !this.urgent.has(k)) break;
+        const [cx, cz] = k.split(',').map(Number);
+        this.buildChunkMesh(cx, cz);
+        remeshBudget--;
+      }
       this.dirty.delete(k);
-      remeshBudget--;
+    }
+    this.urgent.clear();
+
+    // 범위 밖 해제. 데이터는 남은 메시의 대각선 이웃까지 필요해 더 멀리서 지운다
+    // (수정 내역은 따로 있어 다시 생성할 때 복원된다)
+    const outside = (k, r) => {
+      const [cx, cz] = k.split(',').map(Number);
+      return (cx - pcx) ** 2 + (cz - pcz) ** 2 > r * r;
+    };
+    for (const k of this.meshes.keys()) {
+      if (outside(k, radius + 2)) this.disposeChunkMesh(...k.split(',').map(Number));
+    }
+    for (const k of this.chunks.keys()) {
+      if (outside(k, radius + 4)) this.chunks.delete(k);
     }
 
-    // 필요한 청크를 거리순으로 정렬해 예산 내 생성
-    let meshBudget = 2;
+    // 필요한 청크를 거리순으로 정렬해 시간 예산 안에서 준비 (프레임당 최소 한 단계는 진행)
     const wanted = [];
     for (let dz = -radius; dz <= radius; dz++) {
       for (let dx = -radius; dx <= radius; dx++) {
@@ -312,17 +335,13 @@ export class World {
     wanted.sort((a, b) => a[2] - b[2]);
     for (const [cx, cz] of wanted) {
       if (this.meshes.has(this.key(cx, cz))) continue;
-      this.buildChunkMesh(cx, cz);
-      if (--meshBudget <= 0) break;
-    }
-
-    // 범위 밖 메시 해제 (데이터는 보존 → 수정 내용 유지)
-    for (const k of [...this.meshes.keys()]) {
-      const [cx, cz] = k.split(',').map(Number);
-      const dx = cx - pcx, dz = cz - pcz;
-      if (dx * dx + dz * dz > (radius + 2) * (radius + 2)) {
-        this.disposeChunkMesh(cx, cz);
+      for (const [dx, dz] of [[0, 0], ...NEIGHBORS]) {
+        if (this.hasData(cx + dx, cz + dz)) continue;
+        this.ensureData(cx + dx, cz + dz);
+        if (performance.now() >= end) return;
       }
+      this.buildChunkMesh(cx, cz);
+      if (performance.now() >= end) return;
     }
   }
 
