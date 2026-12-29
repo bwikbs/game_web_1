@@ -1,6 +1,7 @@
 import './dom-stub.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 // main.js를 Node에서 그대로 실행하기 위한 대역: 화면 요소와 WebGL 렌더러만 바꾼다
@@ -10,10 +11,11 @@ const element = () => Object.assign(new EventTarget(), {
   getContext: () => ({ createImageData: () => ({ data: [] }), putImageData() {}, drawImage() {} }),
   toDataURL: () => '',
 });
-Object.assign(document, { createElement: element, getElementById: element });
+document.createElement = element;
 Object.assign(window, { innerWidth: 800, innerHeight: 600, devicePixelRatio: 1 });
 globalThis.location = { search: '', hostname: 'localhost' };
-globalThis.requestAnimationFrame = () => {};
+let frame; // 다음 프레임에 부를 게임 루프
+globalThis.requestAnimationFrame = (loop) => (frame = loop);
 globalThis.WebSocket = class {
   readyState = 1;
   sent = [];
@@ -40,6 +42,8 @@ const PLAYER = { x: 8.5, y: 60, z: 8.5, yaw: 0, pitch: 0 };
 // 세이브를 넣고 페이지를 새로 연다
 async function open(t, save) {
   const store = new Map([[KEY, JSON.stringify(save)]]);
+  const els = {};
+  document.getElementById = (id) => (els[id] ??= element());
   location.reload = t.mock.fn();
   globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
   await import(`../src/main.js?${t.name}`);
@@ -47,6 +51,8 @@ async function open(t, save) {
   return {
     ...window.__game,
     store,
+    // 한 프레임 뒤의 안내 문구: [플레이 화면, 메뉴]
+    notices: () => (frame(), [els.online.textContent, els.notice.textContent]),
     reloads: () => location.reload.mock.callCount(),
     otherWorld: () => window.__game.net.ws.onmessage({ data: '{"type":"init","seed":7}' }),
     saved() {
@@ -125,4 +131,15 @@ test('저장할 수 없으면 새로고침을 반복하지 않는다', async (t)
   store.set = () => { throw new Error('저장 공간 없음'); };
   otherWorld();
   assert.equal(reloads(), 0);
+});
+
+test('서버의 시드가 다르면 메뉴와 플레이 화면 모두에서 새 게임이 저장을 지운다고 안내한다', async (t) => {
+  const { otherWorld, notices } = await open(t, { edits: {}, player: PLAYER });
+  assert.deepEqual(notices(), ['', '']);
+  otherWorld();
+  const [hud, menu] = notices();
+  assert.match(menu, /새 게임.*저장된 월드는 지워집니다/);
+  assert.equal(hud, menu);
+  // 요소 대역은 없는 id도 만들어 주므로 실제 메뉴 안에 있는지 따로 본다
+  assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /id="overlay"[^]*id="notice"/);
 });

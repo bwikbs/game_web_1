@@ -203,6 +203,7 @@ net.connect();
 const posEl = document.getElementById('pos');
 const fpsEl = document.getElementById('fps');
 const onlineEl = document.getElementById('online');
+const noticeEl = document.getElementById('notice');
 let frames = 0, fpsTimer = 0;
 
 // ── 게임 루프 ────────────────────────────────────────────
@@ -266,8 +267,10 @@ function loop() {
   }
   posEl.textContent =
     `x ${player.pos.x.toFixed(1)}  y ${player.pos.y.toFixed(1)}  z ${player.pos.z.toFixed(1)}`;
-  onlineEl.textContent = net.connected ? `👥 ${net.count}명 접속 중`
-    : net.otherWorld ? '서버의 월드가 달라 싱글 플레이 중 (새 게임을 하면 참가)' : '';
+  const notice = net.otherWorld
+    ? '서버의 월드가 달라 싱글 플레이 중입니다. 새 게임을 하면 참가하지만, 이 브라우저에 저장된 월드는 지워집니다.' : '';
+  onlineEl.textContent = net.connected ? `👥 ${net.count}명 접속 중` : notice;
+  noticeEl.textContent = notice; // 메뉴가 HUD를 가리므로 메뉴에도 보인다
 
   renderer.render(scene, camera);
 }
