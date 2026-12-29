@@ -5,6 +5,7 @@ import { createNoise2D, createNoise3D, fbm, hash2 } from './noise.js';
 export const CHUNK = 16;
 export const HEIGHT = 64;
 export const WATER_LEVEL = 26;
+export const DEFAULT_SEED = 20260712; // 시드가 없는 기존 세이브의 지형. 바꾸면 안 된다
 const SNOW_LEVEL = 43;
 
 // 면 정의: dir(법선), corners(pos + uv), 밝기
@@ -38,8 +39,9 @@ const LOAD_BUDGET_MS = 5;
 const idx = (x, y, z) => y * CHUNK * CHUNK + z * CHUNK + x;
 
 export class World {
-  constructor(scene, seed = 20260712) {
+  constructor(scene, seed = DEFAULT_SEED) {
     this.scene = scene;
+    this.seed = seed;
     this.chunks = new Map();   // "cx,cz" -> Uint8Array
     this.meshes = new Map();   // "cx,cz" -> { solid, trans }
     this.dirty = new Set();

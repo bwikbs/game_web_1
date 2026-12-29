@@ -223,8 +223,29 @@ test('https 페이지에서는 wss로 접속한다', (t) => {
   t.after(() => delete location.protocol);
   location.protocol = 'https:';
   client();
-  assert.equal(FakeSocket.last.url, 'wss://localhost:8081');
+  assert.equal(FakeSocket.last.url, 'wss://localhost:8081?seed=20260712');
   location.protocol = 'http:';
   client();
-  assert.equal(FakeSocket.last.url, 'ws://localhost:8081');
+  assert.equal(FakeSocket.last.url, 'ws://localhost:8081?seed=20260712');
+});
+
+test('시드가 다른 서버와는 수정을 주고받지 않고, 싱글로 확정한 뒤 재시도하지 않는다', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const c = client();
+  const ws = FakeSocket.last, count = FakeSocket.all.length;
+  ws.close = () => (ws.closed = true); // 브라우저처럼 닫힘은 나중에 알린다
+  let other = null;
+  c.net.onOtherWorld = (seed) => (other = seed);
+  place(c, 1, 40, 1, BLOCK.BRICK);
+  assert.equal(c.net.ready, false);
+  ws.receive({ type: 'init', id: 1, seed: 7, edits: { '2,40,2': BLOCK.DIRT }, players: [] });
+  assert.equal(c.net.ready, true); // 닫힐 때까지 기다리지 않는다
+  ws.onclose();
+  t.mock.timers.tick(100000);
+
+  assert.equal(other, 7);
+  assert.ok(ws.closed && c.net.otherWorld && !c.net.connected);
+  assert.deepEqual(ws.sent, []);
+  assert.equal(c.world.netEdits.size, 0);
+  assert.equal(FakeSocket.all.length, count);
 });

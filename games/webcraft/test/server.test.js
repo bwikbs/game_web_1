@@ -39,8 +39,8 @@ test('잘못된 메시지와 프레임을 받아도 서버가 종료되지 않�
 });
 
 // 접속해서 받은 메시지를 순서대로 돌려주는 클라이언트
-async function join() {
-  const ws = new WebSocket(ADDR);
+async function join(query = '') {
+  const ws = new WebSocket(ADDR + query);
   const queue = [], waiting = [];
   ws.on('message', (d) => {
     const msg = JSON.parse(d);
@@ -95,4 +95,33 @@ test('너무 큰 메시지를 보낸 접속만 끊고 서버와 다른 접속은
   assert.equal(Object.keys(c.init.edits).length, 200000);
   a.ws.close();
   c.ws.close();
+});
+
+test('빈 서버는 첫 접속자의 시드를 따르고, 시드가 다르면 수정 없이 끊는다', async (t) => {
+  await startServer(t);
+  const a = await join('/?seed=7');
+  assert.equal(a.init.seed, 7);
+  const early = await join('/?seed=8'); // 수정이 없어도 접속자가 있으면 시드 유지
+  assert.deepEqual(early.init, { type: 'init', seed: 7 });
+  a.send({ type: 'block', x: 1, y: 2, z: 3, b: 4 });
+  await a.next();
+
+  const b = await join(); // 시드를 보내지 않는 옛 클라이언트 = 기본 시드
+  assert.deepEqual(b.init, { type: 'init', seed: 7 });
+  await once(b.ws, 'close');
+
+  a.ws.close();
+  await once(a.ws, 'close');
+  const c = await join('/?seed=8'); // 수정이 남아 있으면 아무도 없어도 시드 유지
+  assert.deepEqual(c.init, { type: 'init', seed: 7 });
+  const d = await join('/?seed=7');
+  assert.deepEqual(d.init.edits, { '1,2,3': 4 });
+  d.ws.close();
+});
+
+test('아주 큰 시드로 접속해도 서버의 시드는 32비트 정수다', async (t) => {
+  await startServer(t);
+  const a = await join('/?seed=' + '9'.repeat(400));
+  assert.equal(a.init.seed, a.init.seed >>> 0);
+  a.ws.close();
 });
