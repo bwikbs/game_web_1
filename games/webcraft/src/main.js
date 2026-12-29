@@ -206,7 +206,7 @@ function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  player.update(dt);
+  player.update(net.ready ? dt : 0); // 월드가 확정되기 전에는 제자리에 멈춤
   updateSfx();
   net.update(dt);
   world.update(player.pos.x, player.pos.z, RADIUS);

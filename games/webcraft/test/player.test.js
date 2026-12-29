@@ -1,0 +1,43 @@
+import './dom-stub.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+
+const { World, CHUNK } = await import('../src/world.js');
+const { Player } = await import('../src/player.js');
+
+const GROUND = 20; // 평지 윗면 높이
+
+// y < GROUND 가 모두 돌인 평지 위의 플레이어
+function flat() {
+  const world = new World(new THREE.Scene());
+  for (let cx = -1; cx <= 1; cx++)
+    for (let cz = -1; cz <= 1; cz++) {
+      world.ensureData(cx, cz);
+      world.chunks.get(world.key(cx, cz)).fill(0).fill(3, 0, GROUND * CHUNK * CHUNK);
+    }
+  return { world, player: new Player(new THREE.PerspectiveCamera(), world) };
+}
+
+test('어떤 프레임률과 높이에서 떨어져도 땅에 박히지 않는다', () => {
+  const { player } = flat();
+  for (const fps of [60, 30, 20])
+    for (let h = 1; h < 44; h += 0.37) {
+      player.pos.set(8.5, GROUND + h, 8.5);
+      player.vel.set(0, 0, 0);
+      for (let i = 0; i < fps * 4; i++) player.update(1 / fps);
+      assert.ok(player.onGround && Math.abs(player.pos.y - GROUND) < 0.01,
+        `fps ${fps}, 높이 ${h}: y=${player.pos.y}`);
+    }
+});
+
+test('unstick은 박힌 플레이어만 지면으로 올린다', () => {
+  const { player } = flat();
+  player.pos.set(8.5, GROUND - 2.999, 8.5);
+  player.unstick();
+  assert.ok(Math.abs(player.pos.y - GROUND) < 0.01);
+
+  player.pos.set(8.5, GROUND + 5.3, 8.5); // 공중의 정상 위치는 그대로
+  player.unstick();
+  assert.equal(player.pos.y, GROUND + 5.3);
+});

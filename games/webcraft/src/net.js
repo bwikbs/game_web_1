@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 const SEND_INTERVAL = 0.1; // 위치 전송 10Hz
+const INIT_TIMEOUT = 3000; // 응답 없는 서버를 기다리는 상한 (ms)
 
 // 원격 플레이어 아바타 (몸통 + 머리)
 function makeAvatar(id) {
@@ -29,8 +30,16 @@ export class Net {
     this.player = player;
     this.ws = null;
     this.connected = false;
+    this.ready = false; // 원격 수정까지 반영돼 월드가 확정됐는지
     this.avatars = new Map(); // id -> Group
     this.sendTimer = 0;
+  }
+
+  // 남이 판 굴은 init으로만 오므로, 박혔는지는 월드가 확정된 뒤에 판단한다
+  settle() {
+    if (this.ready) return;
+    this.ready = true;
+    this.player.unstick();
   }
 
   connect() {
@@ -40,8 +49,10 @@ export class Net {
     try {
       ws = new WebSocket(url);
     } catch {
+      this.settle();
       return;
     }
+    setTimeout(() => this.settle(), INIT_TIMEOUT);
     ws.onopen = () => {
       this.connected = true;
       console.info('멀티플레이 접속:', url);
@@ -51,6 +62,7 @@ export class Net {
       this.connected = false;
       for (const a of this.avatars.values()) this.scene.remove(a);
       this.avatars.clear();
+      this.settle();
     };
     ws.onmessage = (e) => {
       let msg;
@@ -67,6 +79,7 @@ export class Net {
           const [x, y, z] = k.split(',').map(Number);
           this.world.setBlock(x, y, z, b, true);
         }
+        this.settle();
         for (const p of msg.players || []) this.upsertAvatar(p.id, p);
         break;
       case 'join':

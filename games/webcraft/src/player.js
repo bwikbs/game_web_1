@@ -85,6 +85,11 @@ export class Player {
     return false;
   }
 
+  // 블록 속에 박혀 있으면 빈 곳이 나올 때까지 위로 올린다
+  unstick() {
+    while (this.collides()) this.pos.y = Math.floor(this.pos.y) + 1 + EPS;
+  }
+
   // 새 블록 배치가 플레이어와 겹치는지
   intersectsBlock(bx, by, bz) {
     return bx + 1 > this.pos.x - HALF_W && bx < this.pos.x + HALF_W &&
@@ -163,7 +168,10 @@ export class Player {
     this.onGround = false;
     this.moveAxis('x', this.vel.x * dt);
     this.moveAxis('z', this.vel.z * dt);
-    this.moveAxis('y', this.vel.y * dt);
+    // 한 번에 1블록 넘게 떨어지면 바닥을 지나쳐 박히므로 나눠서 이동
+    let dy = this.vel.y * dt;
+    for (; dy < -1 && !this.onGround; dy++) this.moveAxis('y', -1);
+    if (!this.onGround) this.moveAxis('y', dy);
 
     // 낙사 방지 (월드 밖으로 떨어지면 리스폰)
     if (this.pos.y < -10) this.spawn();
