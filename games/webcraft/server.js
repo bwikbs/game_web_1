@@ -12,6 +12,9 @@ let nextId = 1;
 const clients = new Map(); // id -> { ws, state }
 const edits = new Map();   // "x,y,z" -> 블록 id (세션 동안의 월드 수정 내역)
 
+const validBlock = (x, y, z, b) => [x, y, z, b].every(Number.isInteger) &&
+  y >= 0 && y < WORLD_HEIGHT && b >= 0 && b <= MAX_BLOCK_ID;
+
 function broadcast(msg, exceptId = null) {
   const s = JSON.stringify(msg);
   for (const [pid, c] of clients) {
@@ -43,13 +46,28 @@ wss.on('connection', (ws) => {
       if (c) c.state = { x: msg.x, y: msg.y, z: msg.z, yaw: msg.yaw };
       broadcast({ type: 'pos', id, x: msg.x, y: msg.y, z: msg.z, yaw: msg.yaw }, id);
     } else if (msg?.type === 'block') {
-      if (![msg.x, msg.y, msg.z, msg.b].every(Number.isInteger)) return;
-      if (msg.y < 0 || msg.y >= WORLD_HEIGHT) return;
-      if (msg.b < 0 || msg.b > MAX_BLOCK_ID) return;
-      const k = `${msg.x},${msg.y},${msg.z}`;
-      if (edits.size >= MAX_EDITS && !edits.has(k)) return;
-      edits.set(k, msg.b);
-      broadcast({ type: 'block', x: msg.x, y: msg.y, z: msg.z, b: msg.b }, id);
+      const { x, y, z, b } = msg;
+      if (!validBlock(x, y, z, b)) return;
+      const k = `${x},${y},${z}`;
+      const out = { type: 'block', id, x, y, z, b };
+      if (edits.size >= MAX_EDITS && !edits.has(k)) {
+        ws.send(JSON.stringify(out)); // 기록은 못 해도 보낸 사람의 응답 대기는 풀어 준다
+        return;
+      }
+      edits.set(k, b);
+      broadcast(out); // 보낸 사람에게도 돌려준다 (서버가 처리한 순서를 알 수 있게)
+    } else if (msg?.type === 'blocks') {
+      // 접속 전에 고친 내역: 서버에 없는 좌표만 받는다
+      const added = {};
+      for (const [key, b] of Object.entries(msg.edits || {})) {
+        const [x, y, z] = key.split(',').map(Number);
+        const k = `${x},${y},${z}`;
+        if (!validBlock(x, y, z, b) || edits.has(k)) continue;
+        if (edits.size >= MAX_EDITS) break;
+        edits.set(k, b);
+        added[k] = b;
+      }
+      broadcast({ type: 'blocks', edits: added }, id);
     }
   });
 

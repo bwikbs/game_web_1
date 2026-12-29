@@ -339,6 +339,18 @@ export class World {
     }
   }
 
+  // 원격 수정을 모두 버리고 원래 지형(+ 내 수정)으로 되돌린다
+  clearNetEdits() {
+    const keys = [...this.netEdits.keys()];
+    this.netEdits.clear();
+    for (const k of keys) {
+      if (!this.chunks.has(k)) continue;
+      const [cx, cz] = k.split(',').map(Number);
+      this.chunks.set(k, this.genChunkData(cx, cz));
+      for (const [dx, dz] of [[0, 0], ...NEIGHBORS]) this.dirty.add(this.key(cx + dx, cz + dz));
+    }
+  }
+
   // 복셀 DDA 레이캐스트 (물은 통과)
   raycast(origin, dir, maxDist) {
     let x = Math.floor(origin.x), y = Math.floor(origin.y), z = Math.floor(origin.z);
