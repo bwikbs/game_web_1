@@ -242,7 +242,7 @@ function loop() {
   const simDt = paused ? 0 : dt;
 
   player.update(simDt); // 멈춰 있어도 카메라는 여기서 놓는다
-  if (!paused) updateSfx(); // dt가 0이면 onGround가 꺼져 재개할 때 착지음이 난다
+  if (!paused) updateSfx();
   net.update(dt);
   world.update(player.pos.x, player.pos.z, RADIUS);
 

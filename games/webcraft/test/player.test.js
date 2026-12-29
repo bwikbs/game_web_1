@@ -5,6 +5,7 @@ import * as THREE from 'three';
 
 const { World, CHUNK } = await import('../src/world.js');
 const { Player } = await import('../src/player.js');
+const { BLOCK } = await import('../src/blocks.js');
 
 const GROUND = 20; // 평지 윗면 높이
 
@@ -29,6 +30,42 @@ test('어떤 프레임률과 높이에서 떨어져도 땅에 박히지 않는�
       assert.ok(player.onGround && Math.abs(player.pos.y - GROUND) < 0.01,
         `fps ${fps}, 높이 ${h}: y=${player.pos.y}`);
     }
+});
+
+test('서 있는 동안에는 프레임이 아무리 짧아도 onGround가 유지된다 (착지음 반복 방지)', () => {
+  const { world, player } = flat();
+  for (const water of [false, true]) {
+    if (water) world.setBlock(8, GROUND, 8, BLOCK.WATER);
+    for (const fps of [20, 60, 77, 144, 165, 240, 360, Infinity]) { // Infinity: dt 0 (일시정지, 겹친 프레임)
+      player.pos.set(8.5, GROUND + 0.5, 8.5);
+      player.vel.set(0, 0, 0);
+      for (let i = 0; i < 200; i++) player.update(1 / 60);
+      for (let i = 0; i < 100; i++) {
+        player.update(1 / fps);
+        assert.ok(player.onGround, `물 ${water}, fps ${fps}, 프레임 ${i}`);
+      }
+    }
+  }
+});
+
+test('점프하거나 발밑이 사라지면 바로 onGround가 꺼진다', () => {
+  const { world, player } = flat();
+  const stand = () => {
+    player.pos.set(8.5, GROUND + 0.001, 8.5);
+    player.vel.set(0, 0, 0);
+    player.update(1 / 360);
+    assert.ok(player.onGround);
+  };
+  player.enabled = true;
+  stand();
+  player.keys.add('Space');
+  player.update(1 / 360);
+  assert.ok(player.vel.y > 8 && !player.onGround);
+  player.keys.clear();
+  stand();
+  world.setBlock(8, GROUND - 1, 8, BLOCK.AIR);
+  player.update(1 / 360);
+  assert.ok(!player.onGround);
 });
 
 test('unstick은 박힌 플레이어만 지면으로 올린다', () => {
