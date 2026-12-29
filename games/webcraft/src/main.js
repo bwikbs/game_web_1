@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { World, DEFAULT_SEED } from './world.js';
 import { Player } from './player.js';
 import { BLOCK, BLOCK_DEFS, tileIconURL } from './blocks.js';
-import { loadSave, writeSave, clearSave } from './storage.js';
+import { loadSave, writeSave, clearSave, claimSave, ownsSave } from './storage.js';
 import { Sky } from './sky.js';
 import { sfx } from './audio.js';
 import { Net } from './net.js';
@@ -32,6 +32,10 @@ window.addEventListener('resize', () => {
 });
 
 // ── 월드 / 플레이어 ──────────────────────────────────────
+// 여러 탭이 서로의 세이브를 덮어쓰지 않도록 마지막에 연 탭만 저장한다.
+// 읽기 전에 맡아야 그 사이 다른 탭이 저장하지 않는다. 길이가 같아야 저장 공간이 꽉 차도 바꿔 쓸 수 있다
+const tabId = Math.random().toFixed(16);
+const prevOwner = claimSave(tabId);
 const save = loadSave();
 // 시드가 없는 기존 세이브는 기본 시드, 새 게임은 무작위 시드 (>>> 0은 noise.js와 같은 변환이라 지형이 그대로다)
 const world = new World(scene,
@@ -103,8 +107,17 @@ document.addEventListener('wheel', (e) => {
 });
 
 // ── 자동 저장 ────────────────────────────────────────────
+const unsavedEl = document.getElementById('unsaved');
 let editsCache = null;
+let returned = null; // 앞 탭에 저장을 돌려줄 때의 세이브
+// 떠나려다 멈췄거나 새로고침을 연달아 눌렀다: 돌려준 뒤 아무도 저장하지 않았으면 다시 맡는다
+function reclaim() {
+  if (returned && ownsSave(prevOwner) && JSON.stringify(loadSave()) === returned) claimSave(tabId);
+}
 function persist() {
+  if (!document.hidden) reclaim();
+  unsavedEl.hidden = ownsSave(tabId);
+  if (!unsavedEl.hidden) return;
   if (world.editsChanged || !editsCache) {
     editsCache = world.exportEdits();
     world.editsChanged = false;
@@ -121,12 +134,25 @@ function persist() {
     time: sky.time,
   });
 }
-const saveTimer = setInterval(persist, 5000);
-window.addEventListener('beforeunload', persist);
+let saveTimer = setInterval(persist, 5000);
+function leave() {
+  persist();
+  // 시작하지 않아 바꾼 것이 없으면 앞 탭에 저장을 돌려준다. 새로고침한 페이지가 맡은 뒤에 돌려주지 않도록 pagehide보다 앞에서 한다
+  if (prevOwner && !started && ownsSave(tabId)) {
+    returned = JSON.stringify(loadSave());
+    claimSave(prevOwner);
+    clearInterval(saveTimer); // 페이지가 바뀌는 사이에 바로 되찾지 않게 5초를 새로 센다
+    saveTimer = setInterval(persist, 5000);
+  }
+}
+window.addEventListener('beforeunload', leave);
+// 새 탭을 열면 이 탭이 숨으므로, 새 탭이 읽기 전에 저장한다. 돌아왔을 때는 저장을 넘겼는지 바로 확인한다
+document.addEventListener('visibilitychange', persist);
 
 function stopSaving() {
   clearInterval(saveTimer);
-  window.removeEventListener('beforeunload', persist);
+  window.removeEventListener('beforeunload', leave);
+  document.removeEventListener('visibilitychange', persist);
 }
 // 뒤로 가기로 되살아난 페이지(bfcache)는 옛 상태로 세이브를 덮어쓰므로, 저장을 끄고 새로 읽는다
 window.addEventListener('pagehide', () => {
@@ -146,8 +172,10 @@ overlay.addEventListener('click', () => {
 });
 document.getElementById('new-game').addEventListener('click', (e) => {
   e.stopPropagation();
-  if (confirm('저장된 월드를 삭제하고 새로 시작할까요?')) {
+  const warning = ownsSave(tabId) ? '' : '다른 탭에서 연 월드가 삭제됩니다. ';
+  if (confirm(warning + '저장된 월드를 삭제하고 새로 시작할까요?')) {
     stopSaving();
+    claimSave(tabId); // 다른 탭이 지운 월드를 다시 저장하지 않게 한다
     clearSave();
     location.reload();
   }
@@ -155,8 +183,10 @@ document.getElementById('new-game').addEventListener('click', (e) => {
 document.addEventListener('pointerlockchange', () => {
   player.enabled = document.pointerLockElement === renderer.domElement;
   overlay.style.display = player.enabled ? 'none' : 'flex';
-  if (player.enabled) started = true;
-  else player.keys.clear();
+  if (player.enabled) {
+    started = true;
+    reclaim(); // 다음 자동 저장 전에 숨거나 닫혀도 지은 것이 저장되게 한다
+  } else player.keys.clear();
 });
 
 // ── 블록 캐기 / 설치 ─────────────────────────────────────
@@ -192,7 +222,7 @@ for (const k of save?.pending ?? []) net.pending.set(k, 1);
 const noticeEl = document.getElementById('notice');
 // 방금 만들어 아직 시작하지 않은 월드라면 서버의 시드로 다시 만들어 참가한다
 net.onOtherWorld = (seed) => {
-  if (!save && !started) {
+  if (!save && !started && ownsSave(tabId)) {
     writeSave({ seed });
     if (loadSave()?.seed === seed) { // 저장이 안 되면 새로고침이 반복된다
       stopSaving();
