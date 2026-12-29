@@ -6,7 +6,12 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       // index.html이 없는 게임 폴더는 빌드가 실패해 누락이 드러난다
-      input: ['index.html', ...readdirSync('games').map((g) => `games/${g}/index.html`)],
+      input: [
+        'index.html',
+        ...readdirSync('games', { withFileTypes: true })
+          .filter((d) => d.isDirectory())
+          .map((d) => `games/${d.name}/index.html`),
+      ],
     },
   },
 });
