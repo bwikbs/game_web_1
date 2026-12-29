@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { World } from './world.js';
+import { World, DEFAULT_SEED } from './world.js';
 import { Player } from './player.js';
 import { BLOCK, BLOCK_DEFS, tileIconURL } from './blocks.js';
 import { loadSave, writeSave, clearSave } from './storage.js';
@@ -32,13 +32,15 @@ window.addEventListener('resize', () => {
 });
 
 // ── 월드 / 플레이어 ──────────────────────────────────────
-const world = new World(scene);
+const save = loadSave();
+// 시드가 없는 기존 세이브는 기본 시드, 새 게임은 무작위 시드 (>>> 0은 noise.js와 같은 변환이라 지형이 그대로다)
+const world = new World(scene,
+  save ? (save.seed ?? DEFAULT_SEED) >>> 0 : Math.floor(Math.random() * 2 ** 32));
 const player = new Player(camera, world);
 
 const sky = new Sky(scene);
 
 // 세이브 복원 또는 신규 스폰
-const save = loadSave();
 if (typeof save?.time === 'number') sky.time = save.time;
 if (save?.edits) world.loadEdits(save.edits);
 if (save?.player) {
@@ -108,6 +110,7 @@ function persist() {
     world.editsChanged = false;
   }
   writeSave({
+    seed: world.seed,
     edits: editsCache,
     pending: [...net.pending.keys()], // 서버가 아직 처리하지 않은 내 수정 좌표
     player: {
@@ -186,6 +189,14 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 // ── 멀티플레이 ───────────────────────────────────────────
 const net = new Net(scene, world, player);
 for (const k of save?.pending ?? []) net.pending.set(k, 1);
+// 방금 만들어 아직 시작하지 않은 월드라면 서버의 시드로 다시 만들어 참가한다
+net.onOtherWorld = (seed) => {
+  if (save || started) return;
+  writeSave({ seed });
+  if (loadSave()?.seed !== seed) return; // 저장이 안 되면 새로고침이 반복된다
+  stopSaving();
+  location.reload();
+};
 net.connect();
 
 // ── HUD ──────────────────────────────────────────────────
@@ -255,7 +266,8 @@ function loop() {
   }
   posEl.textContent =
     `x ${player.pos.x.toFixed(1)}  y ${player.pos.y.toFixed(1)}  z ${player.pos.z.toFixed(1)}`;
-  onlineEl.textContent = net.connected ? `👥 ${net.count}명 접속 중` : '';
+  onlineEl.textContent = net.connected ? `👥 ${net.count}명 접속 중`
+    : net.otherWorld ? '서버의 월드가 달라 싱글 플레이 중 (새 게임을 하면 참가)' : '';
 
   renderer.render(scene, camera);
 }

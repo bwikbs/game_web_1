@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CHUNK } from './world.js';
+import { CHUNK, DEFAULT_SEED } from './world.js';
 
 const SEND_INTERVAL = 0.1; // 위치 전송 10Hz
 const INIT_TIMEOUT = 3000; // 응답 없는 서버를 기다리는 상한 (ms)
@@ -38,6 +38,8 @@ export class Net {
     this.id = null;
     this.pending = new Map(); // "x,y,z" -> 서버가 아직 처리하지 않은 내 수정 개수 (끊긴 동안의 수정 포함)
     this.retryDelay = 0;      // 0이면 접속된 적이 없어 재시도하지 않음
+    this.otherWorld = false;  // 서버 월드의 시드가 달라 접속하지 않음
+    this.onOtherWorld = () => {}; // (서버 시드)를 받는 콜백
   }
 
   // 남이 판 굴은 init으로만 오므로, 박혔는지는 월드가 확정된 뒤에 판단한다
@@ -48,8 +50,9 @@ export class Net {
   }
 
   connect() {
-    const url = new URLSearchParams(location.search).get('ws')
+    let url = new URLSearchParams(location.search).get('ws')
       || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.hostname}:8081`;
+    url += `${url.includes('?') ? '&' : '?'}seed=${this.world.seed}`;
     let ws;
     try {
       ws = new WebSocket(url);
@@ -87,6 +90,14 @@ export class Net {
   handle(msg) {
     switch (msg.type) {
       case 'init': {
+        const seed = msg.seed ?? DEFAULT_SEED; // 시드를 모르는 옛 서버는 기본 시드 월드
+        if (seed !== this.world.seed) {
+          this.otherWorld = true;
+          this.close();
+          this.settle(); // 닫힘을 기다리지 않고 싱글로 확정
+          this.onOtherWorld(seed);
+          break;
+        }
         const edits = msg.edits || {};
         this.id = msg.id;
         this.connected = true;

@@ -17,6 +17,11 @@ test('기본 시드의 지형은 바뀌지 않는다 (기존 세이브는 수정
   assert.equal(hash.digest('hex'), '2e9882e2a855c908262edc0989ed6666285f7bcf');
 });
 
+test('시드가 다르면 지형이 다르다', () => {
+  const other = new World(new THREE.Scene(), 1);
+  assert.notDeepEqual(other.genChunkData(3, 3), newWorld().genChunkData(3, 3));
+});
+
 test('기존 형식의 세이브를 그대로 읽고 그대로 저장한다', () => {
   const raw = '{"edits":{"0,0":{"1,40,2":8},"-1,2":{"15,30,0":0}},' +
     '"player":{"x":8.5,"y":35.001,"z":8.5,"yaw":0.5,"pitch":-0.2},"hotbar":3,"time":0.4}';

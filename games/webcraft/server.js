@@ -5,6 +5,7 @@ import { WebSocketServer } from 'ws';
 const PORT = Number(process.env.PORT) || 8081; // PORT는 테스트에서만 사용
 const WORLD_HEIGHT = 64;   // src/world.js HEIGHT와 동일
 const MAX_BLOCK_ID = 12;   // src/blocks.js BLOCK 최대값과 동일
+const DEFAULT_SEED = 20260712; // src/world.js DEFAULT_SEED와 동일
 const MAX_EDITS = 200000;  // 세션 edits 상한 (무한 성장 방지)
 const MAX_PAYLOAD = 8 * 1024 * 1024; // 메시지 크기 상한 (수정 20만 개 업로드가 약 3MB)
 const wss = new WebSocketServer({ port: PORT, maxPayload: MAX_PAYLOAD });
@@ -12,6 +13,7 @@ const wss = new WebSocketServer({ port: PORT, maxPayload: MAX_PAYLOAD });
 let nextId = 1;
 const clients = new Map(); // id -> { ws, state }
 const edits = new Map();   // "x,y,z" -> 블록 id (세션 동안의 월드 수정 내역)
+let worldSeed = DEFAULT_SEED; // 이 월드의 지형 시드. 비어 있을 때 접속한 사람의 것을 따른다
 
 // 32비트 정수를 벗어난 좌표는 클라이언트의 비트 연산에서 다른 좌표로 접힌다
 const validBlock = (x, y, z, b) => [x, y, z, b].every((n) => n === (n | 0)) &&
@@ -24,14 +26,28 @@ function broadcast(msg, exceptId = null) {
   }
 }
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
   const id = nextId++;
+  // 리스너가 없으면 잘못된 프레임 하나로 서버가 종료된다 (정리는 뒤따르는 close에서)
+  ws.on('error', (e) => console.warn(`[!] 플레이어 ${id} 연결 오류: ${e.message}`));
+
+  // >>> 0: 너무 큰 값이 Infinity가 되면 JSON에서 null로 바뀌므로 32비트로 맞춘다
+  const seed = Number(req.url.match(/[?&]seed=(\d+)/)?.[1] ?? DEFAULT_SEED) >>> 0;
+  if (clients.size === 0 && edits.size === 0) worldSeed = seed;
+  if (seed !== worldSeed) {
+    // 지형이 다르면 수정이 섞이지 않게 시드만 알려 주고 끊는다
+    ws.send(JSON.stringify({ type: 'init', seed: worldSeed }));
+    ws.close();
+    return;
+  }
+
   clients.set(id, { ws, state: null });
   console.log(`[+] 플레이어 ${id} 접속 (현재 ${clients.size}명)`);
 
   ws.send(JSON.stringify({
     type: 'init',
     id,
+    seed: worldSeed,
     edits: Object.fromEntries(edits),
     players: [...clients]
       .filter(([pid]) => pid !== id)
@@ -72,9 +88,6 @@ wss.on('connection', (ws) => {
       broadcast({ type: 'blocks', edits: added }, id);
     }
   });
-
-  // 리스너가 없으면 잘못된 프레임 하나로 서버가 종료된다 (정리는 뒤따르는 close에서)
-  ws.on('error', (e) => console.warn(`[!] 플레이어 ${id} 연결 오류: ${e.message}`));
 
   ws.on('close', () => {
     clients.delete(id);
