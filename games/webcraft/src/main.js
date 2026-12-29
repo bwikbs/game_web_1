@@ -194,8 +194,8 @@ window.__game = { world, player, camera, sky, sfx, net };
 
 // 발소리/착지/입수 사운드 상태
 const prevPos = player.pos.clone();
-let prevInWater = false;
-let prevOnGround = false;
+let prevInWater = player.inWater();
+let prevOnGround = true;
 let walkAcc = 0;
 
 function updateSfx() {
