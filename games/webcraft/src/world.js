@@ -29,6 +29,9 @@ const FACES = [
     { pos: [0, 1, 1], uv: [0, 1] }, { pos: [1, 1, 1], uv: [1, 1] } ] },
 ];
 
+// 8방향 이웃. 면은 4방향, AO는 대각선까지 1칸을 본다
+const NEIGHBORS = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+
 const idx = (x, y, z) => y * CHUNK * CHUNK + z * CHUNK + x;
 
 export class World {
@@ -171,30 +174,28 @@ export class World {
     const lx = gx & 15, lz = gz & 15;
     const lk = `${lx},${gy},${lz}`;
 
+    // 서버가 되돌려 준 내 수정 → 원격 기록으로 옮기면 세이브에서 사라진다
+    if (remote && this.edits.get(ck)?.get(lk) === id) return;
+
     // 좌표별 last-write-wins: 반대편 기록 제거 후 해당 맵에 기록
     const [into, other] = remote
       ? [this.netEdits, this.edits] : [this.edits, this.netEdits];
-    other.get(ck)?.delete(lk);
+    const moved = other.get(ck)?.delete(lk);
     if (!into.has(ck)) into.set(ck, new Map());
     into.get(ck).set(lk, id);
-    if (!remote) this.editsChanged = true;
+    if (!remote || moved) this.editsChanged = true;
 
     // 미로드 청크는 기록만 (생성 시 재적용) → 원격 edits 일괄 수신 시 히치 방지
     const chunk = this.chunks.get(ck);
     if (!chunk) return;
     chunk[idx(lx, gy, lz)] = id;
     this.dirty.add(ck);
-    if (lx === 0) this.dirty.add(this.key(cx - 1, cz));
-    if (lx === 15) this.dirty.add(this.key(cx + 1, cz));
-    if (lz === 0) this.dirty.add(this.key(cx, cz - 1));
-    if (lz === 15) this.dirty.add(this.key(cx, cz + 1));
+    for (const [dx, dz] of NEIGHBORS) this.dirty.add(this.key((gx + dx) >> 4, (gz + dz) >> 4));
   }
 
   buildChunkMesh(cx, cz) {
     this.ensureData(cx, cz);
-    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      this.ensureData(cx + dx, cz + dz);
-    }
+    for (const [dx, dz] of NEIGHBORS) this.ensureData(cx + dx, cz + dz);
     const chunk = this.chunks.get(this.key(cx, cz));
     const ox = cx * CHUNK, oz = cz * CHUNK;
 

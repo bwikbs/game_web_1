@@ -115,8 +115,7 @@
     </p>
     <div class="start">클릭해서 시작</div>
     <div id="new-game">🗑 새 게임 (저장 삭제)</div>
-    <!-- replace: 뒤로 가기로 옛 게임 페이지가 되살아나 세이브를 덮어쓰는 것을 막는다 -->
-    <a id="home" href="../../" onclick="event.stopPropagation(); if (!(event.ctrlKey || event.metaKey || event.shiftKey)) { event.preventDefault(); location.replace(this.href); }">← 게임 목록</a>
+    <a id="home" href="../../" onclick="event.stopPropagation()">← 게임 목록</a>
   </div>
   <script type="module" src="./src/main.js"></script>
 </body>
