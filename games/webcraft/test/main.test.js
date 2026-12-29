@@ -389,3 +389,41 @@ test('떠나는 탭은 앞 탭에 돌려준 저장을 자동 저장 때나 숨�
   assert.notEqual(a.store.get('webcraft-save-owner'), owner);
   assert.ok(!b.unsaved());
 });
+
+test('떠나려다 취소하고 바로 시작해 지은 것은 탭을 숨긴 채 닫거나 강제 종료해도 저장된다', async (t) => {
+  const edits = { '0,0': { '1,40,1': 9 } };
+  for (const end of ['닫기', '강제 종료']) {
+    await t.test(end, async (t) => {
+      const old = await open(t, TWO_TABS);
+      old.close(); // 이미 사라진 탭의 id만 남는다
+      const a = await open(t, null, old.store);
+      a.leave();
+      a.start();
+      a.world.setBlock(1, 40, 1, 9);
+      document.hidden = true;
+      a.visibility();
+      if (end === '닫기') a.close();
+      assert.deepEqual(JSON.parse(a.store.get(KEY)).edits, edits);
+    });
+  }
+});
+
+test('떠나려다 취소하고 시작해도, 다른 탭이 저장했거나 저장을 맡았으면 빼앗지 않는다', async (t) => {
+  const a = await open(t, TWO_TABS);
+  a.start();
+  const b = await open(t, null, a.store);
+  a.world.setBlock(1, 40, 1, 9);
+  b.leave();
+  a.visibility(); // 앞 탭이 이어받아 저장했다
+  b.start();
+  a.visibility();
+  assert.ok(!a.unsaved());
+
+  const c = await open(t, null, a.store);
+  c.leave();
+  const d = await open(t, null, a.store); // 새 탭이 맡고 아직 저장하지 않았다
+  c.start();
+  d.visibility();
+  assert.ok(!d.unsaved());
+  assert.deepEqual(JSON.parse(a.store.get(KEY)).edits, { '0,0': { '1,40,1': 9 } });
+});

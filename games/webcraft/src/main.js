@@ -110,9 +110,12 @@ document.addEventListener('wheel', (e) => {
 const unsavedEl = document.getElementById('unsaved');
 let editsCache = null;
 let returned = null; // 앞 탭에 저장을 돌려줄 때의 세이브
+// 떠나려다 멈췄거나 새로고침을 연달아 눌렀다: 돌려준 뒤 아무도 저장하지 않았으면 다시 맡는다
+function reclaim() {
+  if (returned && ownsSave(prevOwner) && JSON.stringify(loadSave()) === returned) claimSave(tabId);
+}
 function persist() {
-  // 떠나려다 멈췄거나 새로고침을 연달아 눌렀다: 돌려준 뒤 아무도 저장하지 않았으면 다시 맡는다
-  if (returned && !document.hidden && ownsSave(prevOwner) && JSON.stringify(loadSave()) === returned) claimSave(tabId);
+  if (!document.hidden) reclaim();
   unsavedEl.hidden = ownsSave(tabId);
   if (!unsavedEl.hidden) return;
   if (world.editsChanged || !editsCache) {
@@ -180,8 +183,10 @@ document.getElementById('new-game').addEventListener('click', (e) => {
 document.addEventListener('pointerlockchange', () => {
   player.enabled = document.pointerLockElement === renderer.domElement;
   overlay.style.display = player.enabled ? 'none' : 'flex';
-  if (player.enabled) started = true;
-  else player.keys.clear();
+  if (player.enabled) {
+    started = true;
+    reclaim(); // 다음 자동 저장 전에 숨거나 닫혀도 지은 것이 저장되게 한다
+  } else player.keys.clear();
 });
 
 // ── 블록 캐기 / 설치 ─────────────────────────────────────
