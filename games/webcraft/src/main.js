@@ -189,13 +189,18 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 // ── 멀티플레이 ───────────────────────────────────────────
 const net = new Net(scene, world, player);
 for (const k of save?.pending ?? []) net.pending.set(k, 1);
+const noticeEl = document.getElementById('notice');
 // 방금 만들어 아직 시작하지 않은 월드라면 서버의 시드로 다시 만들어 참가한다
 net.onOtherWorld = (seed) => {
-  if (save || started) return;
-  writeSave({ seed });
-  if (loadSave()?.seed !== seed) return; // 저장이 안 되면 새로고침이 반복된다
-  stopSaving();
-  location.reload();
+  if (!save && !started) {
+    writeSave({ seed });
+    if (loadSave()?.seed === seed) { // 저장이 안 되면 새로고침이 반복된다
+      stopSaving();
+      location.reload();
+      return;
+    }
+  }
+  noticeEl.textContent = '서버의 월드가 달라 싱글 플레이 중입니다. 새 게임을 하면 참가하지만, 이 브라우저에 저장된 월드는 지워집니다.';
 };
 net.connect();
 
@@ -203,7 +208,6 @@ net.connect();
 const posEl = document.getElementById('pos');
 const fpsEl = document.getElementById('fps');
 const onlineEl = document.getElementById('online');
-const noticeEl = document.getElementById('notice');
 let frames = 0, fpsTimer = 0;
 
 // ── 게임 루프 ────────────────────────────────────────────
@@ -267,10 +271,7 @@ function loop() {
   }
   posEl.textContent =
     `x ${player.pos.x.toFixed(1)}  y ${player.pos.y.toFixed(1)}  z ${player.pos.z.toFixed(1)}`;
-  const notice = net.otherWorld
-    ? '서버의 월드가 달라 싱글 플레이 중입니다. 새 게임을 하면 참가하지만, 이 브라우저에 저장된 월드는 지워집니다.' : '';
-  onlineEl.textContent = net.connected ? `👥 ${net.count}명 접속 중` : notice;
-  noticeEl.textContent = notice; // 메뉴가 HUD를 가리므로 메뉴에도 보인다
+  onlineEl.textContent = net.connected ? `👥 ${net.count}명 접속 중` : noticeEl.textContent;
 
   renderer.render(scene, camera);
 }

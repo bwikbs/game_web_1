@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 
 // main.js를 Node에서 그대로 실행하기 위한 대역: 화면 요소와 WebGL 렌더러만 바꾼다
 const element = () => Object.assign(new EventTarget(), {
-  style: {}, classList: { toggle() {} }, children: [],
+  textContent: '', style: {}, classList: { toggle() {} }, children: [],
   appendChild(el) { this.children.push(el); },
   getContext: () => ({ createImageData: () => ({ data: [] }), putImageData() {}, drawImage() {} }),
   toDataURL: () => '',
@@ -37,6 +37,7 @@ registerHooks({
 });
 
 const KEY = 'webcraft-save-v1';
+const NOTICE = /새 게임.*저장된 월드는 지워집니다/;
 const PLAYER = { x: 8.5, y: 60, z: 8.5, yaw: 0, pitch: 0 };
 
 // 세이브를 넣고 페이지를 새로 연다
@@ -103,9 +104,10 @@ test('세이브가 없으면 무작위 시드로 만들고 저장한다', async 
 });
 
 test('시작하지 않은 새 월드는 서버의 시드만 저장하고 새로고침해 참가한다', async (t) => {
-  const { otherWorld, reloads, saved } = await open(t);
+  const { otherWorld, notices, reloads, saved } = await open(t);
   otherWorld();
   assert.equal(reloads(), 1);
+  assert.deepEqual(notices(), ['', '']); // 새로고침되기 전에 안내가 잠깐 보이지 않는다
   assert.deepEqual(saved(), { seed: 7 }); // 새로고침할 때 옛 월드로 덮어쓰지 않는다
 });
 
@@ -119,18 +121,20 @@ test('저장된 월드는 서버의 시드가 달라도 바꾸지 않는다', as
 });
 
 test('이미 시작한 새 월드는 서버의 시드가 달라도 새로고침하지 않는다', async (t) => {
-  const { otherWorld, reloads, world, saved } = await open(t);
+  const { otherWorld, notices, reloads, world, saved } = await open(t);
   document.dispatchEvent(new Event('pointerlockchange'));
   otherWorld();
   assert.equal(reloads(), 0);
+  assert.match(notices()[1], NOTICE);
   assert.equal(saved().seed, world.seed);
 });
 
 test('저장할 수 없으면 새로고침을 반복하지 않는다', async (t) => {
-  const { otherWorld, reloads, store } = await open(t);
+  const { otherWorld, notices, reloads, store } = await open(t);
   store.set = () => { throw new Error('저장 공간 없음'); };
   otherWorld();
   assert.equal(reloads(), 0);
+  assert.match(notices()[1], NOTICE);
 });
 
 test('서버의 시드가 다르면 메뉴와 플레이 화면 모두에서 새 게임이 저장을 지운다고 안내한다', async (t) => {
@@ -138,8 +142,22 @@ test('서버의 시드가 다르면 메뉴와 플레이 화면 모두에서 새 
   assert.deepEqual(notices(), ['', '']);
   otherWorld();
   const [hud, menu] = notices();
-  assert.match(menu, /새 게임.*저장된 월드는 지워집니다/);
+  assert.match(menu, NOTICE);
   assert.equal(hud, menu);
   // 요소 대역은 없는 id도 만들어 주므로 실제 메뉴 안에 있는지 따로 본다
-  assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /id="overlay"[^]*id="notice"/);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const overlay = html.split('<div id="overlay">')[1].split('\n  </div>')[0];
+  assert.match(overlay, /<p id="notice" role="status"><\/p>/);
+});
+
+test('접속 중에는 인원을 보이고, 재접속한 서버의 시드가 다르면 안내로 바뀐다', async (t) => {
+  const { net, otherWorld, notices } = await open(t, { edits: {}, player: PLAYER });
+  net.ws.onmessage({ data: '{"type":"init","id":1,"edits":{},"players":[{"id":2}]}' });
+  assert.deepEqual(notices(), ['👥 2명 접속 중', '']);
+  net.ws.onclose();
+  net.connect();
+  otherWorld();
+  const [hud, menu] = notices();
+  assert.match(menu, NOTICE);
+  assert.equal(hud, menu);
 });
