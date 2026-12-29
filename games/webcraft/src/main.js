@@ -54,7 +54,6 @@ const scx = Math.floor(player.pos.x) >> 4, scz = Math.floor(player.pos.z) >> 4;
 for (let dz = -1; dz <= 1; dz++)
   for (let dx = -1; dx <= 1; dx++)
     world.buildChunkMesh(scx + dx, scz + dz);
-player.unstick(); // 땅에 박힌 채 저장된 세이브 구제
 
 // ── 블록 하이라이트 ──────────────────────────────────────
 const highlight = new THREE.LineSegments(
@@ -207,7 +206,7 @@ function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  player.update(dt);
+  player.update(net.ready ? dt : 0); // 월드가 확정되기 전에는 제자리에 멈춤
   updateSfx();
   net.update(dt);
   world.update(player.pos.x, player.pos.z, RADIUS);
