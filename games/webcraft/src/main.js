@@ -109,6 +109,7 @@ function persist() {
   }
   writeSave({
     edits: editsCache,
+    pending: [...net.pending.keys()], // 서버가 아직 처리하지 않은 내 수정 좌표
     player: {
       x: player.pos.x, y: player.pos.y, z: player.pos.z,
       yaw: player.yaw, pitch: player.pitch,
@@ -125,7 +126,10 @@ function stopSaving() {
   window.removeEventListener('beforeunload', persist);
 }
 // 뒤로 가기로 되살아난 페이지(bfcache)는 옛 상태로 세이브를 덮어쓰므로, 저장을 끄고 새로 읽는다
-window.addEventListener('pagehide', stopSaving);
+window.addEventListener('pagehide', () => {
+  stopSaving();
+  net.close();
+});
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) location.reload();
 });
@@ -181,6 +185,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ── 멀티플레이 ───────────────────────────────────────────
 const net = new Net(scene, world, player);
+for (const k of save?.pending ?? []) net.pending.set(k, 1);
 net.connect();
 
 // ── HUD ──────────────────────────────────────────────────
