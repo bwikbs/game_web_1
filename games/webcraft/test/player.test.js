@@ -66,6 +66,11 @@ test('점프하거나 발밑이 사라지면 바로 onGround가 꺼진다', () =
   world.setBlock(8, GROUND - 1, 8, BLOCK.AIR);
   player.update(1 / 360);
   assert.ok(!player.onGround);
+  // 바닥에서 조금이라도 떠 있으면 미리 착지하지 않는다
+  player.pos.set(9.5, GROUND + 0.01, 8.5);
+  player.vel.set(0, 0, 0);
+  player.update(0);
+  assert.ok(!player.onGround);
 });
 
 test('unstick은 박힌 플레이어만 지면으로 올린다', () => {
