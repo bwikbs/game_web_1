@@ -2,7 +2,7 @@
 // 실행: npm run server  →  클라이언트가 ws://<호스트>:8081 로 자동 접속
 import { WebSocketServer } from 'ws';
 
-const PORT = 8081;
+const PORT = Number(process.env.PORT) || 8081; // PORT는 테스트에서만 사용
 const WORLD_HEIGHT = 64;   // src/world.js HEIGHT와 동일
 const MAX_BLOCK_ID = 12;   // src/blocks.js BLOCK 최대값과 동일
 const MAX_EDITS = 200000;  // 세션 edits 상한 (무한 성장 방지)
@@ -37,12 +37,12 @@ wss.on('connection', (ws) => {
   ws.on('message', (buf) => {
     let msg;
     try { msg = JSON.parse(buf); } catch { return; }
-    if (msg.type === 'pos') {
+    if (msg?.type === 'pos') {
       if (![msg.x, msg.y, msg.z, msg.yaw].every(Number.isFinite)) return;
       const c = clients.get(id);
       if (c) c.state = { x: msg.x, y: msg.y, z: msg.z, yaw: msg.yaw };
       broadcast({ type: 'pos', id, x: msg.x, y: msg.y, z: msg.z, yaw: msg.yaw }, id);
-    } else if (msg.type === 'block') {
+    } else if (msg?.type === 'block') {
       if (![msg.x, msg.y, msg.z, msg.b].every(Number.isInteger)) return;
       if (msg.y < 0 || msg.y >= WORLD_HEIGHT) return;
       if (msg.b < 0 || msg.b > MAX_BLOCK_ID) return;
@@ -52,6 +52,9 @@ wss.on('connection', (ws) => {
       broadcast({ type: 'block', x: msg.x, y: msg.y, z: msg.z, b: msg.b }, id);
     }
   });
+
+  // 리스너가 없으면 잘못된 프레임 하나로 서버가 종료된다 (정리는 뒤따르는 close에서)
+  ws.on('error', (e) => console.warn(`[!] 플레이어 ${id} 연결 오류: ${e.message}`));
 
   ws.on('close', () => {
     clients.delete(id);
