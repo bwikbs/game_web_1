@@ -101,6 +101,8 @@ test('빈 서버는 첫 접속자의 시드를 따르고, 시드가 다르면 �
   await startServer(t);
   const a = await join('/?seed=7');
   assert.equal(a.init.seed, 7);
+  const early = await join('/?seed=8'); // 수정이 없어도 접속자가 있으면 시드 유지
+  assert.deepEqual(early.init, { type: 'init', seed: 7 });
   a.send({ type: 'block', x: 1, y: 2, z: 3, b: 4 });
   await a.next();
 
