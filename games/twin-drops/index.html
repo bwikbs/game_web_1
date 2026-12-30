@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>쌍둥이 방울</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #1d1638; --panel: #33285c; --accent: #ff9ecb; }
+    #board { --ratio: 360/520; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"><canvas id="board" class="fit"></canvas></div>
+    <div class="pad">
+      <button type="button" data-key="KeyZ" aria-label="왼쪽으로 돌리기">⟲</button>
+      <button type="button" data-key="KeyX" aria-label="오른쪽으로 돌리기">⟳</button>
+      <button type="button" data-key="Space">떨어뜨리기</button>
+    </div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">쌍둥이 방울</h1>
+      <p id="message" role="status">같은 방울을 넷 이상 이어 터뜨리세요. 이어서 터질수록 점수가 두 배가 됩니다. 방울이 나오는 자리가 막히면 끝나요.</p>
+      <p class="help">←→ 움직이기 · ↓ 빨리 내리기 · Space 떨어뜨리기<br>↑·X 오른쪽으로, Z 왼쪽으로 돌리기 · Esc·P 일시정지<br>터치: 끌어서 옮기고 내리기, 톡 쳐서 돌리기, 아래로 휙 밀어 떨어뜨리기</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

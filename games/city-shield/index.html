@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>유성 방어막</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #0b1026; --panel: #1f2850; --accent: #7fe3ff; }
+    #board { --ratio: 480/600; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"><canvas id="board" class="fit"></canvas></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">유성 방어막</h1>
+      <p id="message" role="status">유성이 지나갈 자리에 요격탄을 터뜨려 여섯 도시를 지키세요. 남은 도시와 탄은 점수가 됩니다.</p>
+      <p class="help">누른 자리로 발사<br>방향키 또는 W·A·S·D로 조준, Space로 발사 · Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

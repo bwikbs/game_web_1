@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>벽돌 부수기</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #10131f; --panel: #262c44; --accent: #ffb347; }
+    #board { --ratio: 480/640; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"><canvas id="board" class="fit"></canvas></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">벽돌 부수기</h1>
+      <p id="message" role="status">공을 튕겨 다섯 단계의 벽돌을 모두 부수세요. 받침대의 끝에 맞을수록 비스듬히 튑니다.</p>
+      <p class="help">←→ 또는 A·D, 끌어서 받침대 움직이기<br>Space·↑ 또는 탭으로 공 쏘기 · Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
