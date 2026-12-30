@@ -12,6 +12,8 @@
     #board { --ratio: 8/7; container-type: size; }
     /* 세로 화면에서는 판을 길게 써서 겹친 카드의 보이는 띠를 넓힌다 */
     @media (max-aspect-ratio: 3/4) { :root { --step: 0.42; --font: 5cqw; } #board { --ratio: 8/11; } }
+    /* 낮은 화면(휴대폰 가로)에서는 판이 작아 띠를 더 넓힌다. 줄이 길면 --gap이 줄여 준다 */
+    @media (max-height: 480px) { :root { --step: 0.55; } }
     .row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1cqw; }
     .top { height: var(--h); margin-bottom: 2.5cqw; }
     .columns { height: calc(100cqh - var(--h) - 2.5cqw); }
