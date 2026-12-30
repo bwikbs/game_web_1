@@ -1,4 +1,5 @@
 import { createMenu } from '../../../common/menu.js';
+import { think } from './ai.js';
 import { newGame, play, fromOf, toOf, promotionOf, squareName, QUEEN, KNIGHT, ROOK, BISHOP, KING, WHITE, BLACK } from './game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,8 +18,15 @@ let moves = [];     // 둔 수 전부. 컴퓨터에게 보낸다
 let round = 0;      // 판이나 차례가 바뀌면 늦게 온 답을 버린다
 let held = [-1, 0]; // 메뉴가 열린 사이에 온 답 [round, 수]. 이어서 할 때 둔다
 
-const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-worker.onmessage = ({ data }) => setTimeout(answer, DELAY, data.id, data.move);
+let worker = null; // 쓸 수 없으면 null이고, 화면 스레드에서 수를 읽는다
+try {
+  worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = ({ data }) => setTimeout(answer, DELAY, data.id, data.move);
+  worker.onerror = () => { // 파일을 받지 못했거나 수를 읽다가 오류가 났다
+    worker = null;
+    if (!game.result && !myTurn()) ask();
+  };
+} catch { /* Worker를 만들 수 없는 브라우저 */ }
 function answer(id, move) {
   if (id !== round) return;
   if (menu.playing) put(move);
@@ -98,7 +106,16 @@ function put(m) {
   if (game.result) setTimeout(finish, 900, round); // 마지막 자리를 볼 시간
   else if (!myTurn()) ask();
 }
-function ask() { worker.postMessage({ id: round, moves, level }); }
+function ask() {
+  if (worker) worker.postMessage({ id: round, moves, level });
+  else setTimeout(askHere, DELAY, round); // '생각 중'이 먼저 보이게
+}
+function askHere(id) {
+  if (id !== round) return;
+  let move = game.moves[0]; // 수 읽기마저 실패하면 아무 수나 두어 판을 잇는다
+  try { move = think({ moves, level }).move; } catch { /* 위의 수를 둔다 */ }
+  answer(id, move);
+}
 function finish(id) {
   if (id !== round) return;
   const { winner, reason } = game.result;

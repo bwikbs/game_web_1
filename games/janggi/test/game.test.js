@@ -147,3 +147,61 @@ test('화면: 메뉴가 열린 동안 컴퓨터는 두지 않고, 이어서 하�
     page.close();
   }
 });
+
+test('화면: Worker를 만들지 못하거나 도중에 실패하거나 수 읽기가 오류를 내도 컴퓨터가 둔다', async () => {
+  const define = Object.defineProperty, RealMap = globalThis.Map;
+  for (const failure of ['생성자', '도중', '수 읽기']) {
+    if (failure === '생성자') Object.defineProperty = (o, k, d) => define(o, k, k === 'Worker' ? { ...d, value: class { constructor() { throw new Error('막힘'); } } } : d);
+    let page;
+    try { page = await openPage(new URL('../', import.meta.url)); } finally { Object.defineProperty = define; }
+    if (failure !== '생성자') globalThis.Worker.prototype.postMessage = function () { setTimeout(() => this.onerror?.({ type: 'error' })); };
+    const { $, run, press } = page, moved = () => $('board').querySelectorAll('.last').length;
+    try {
+      page.document.querySelector('input[value="han"]').checked = true;
+      press('Enter');
+      run(0.1);
+      assert.match($('hud').textContent, /생각 중/, failure);
+      press('Escape');
+      if (failure === '수 읽기') globalThis.Map = class { constructor() { throw new Error('수 읽기 오류'); } };
+      run(2);
+      assert.equal(moved(), 0, `${failure}: 메뉴가 열린 동안은 두지 않는다`);
+      press('Escape');
+      assert.equal(moved(), 2, failure);
+      assert.doesNotMatch($('hud').textContent, /생각 중/, failure);
+    } finally {
+      globalThis.Map = RealMap;
+      page.close();
+    }
+  }
+});
+
+test('컴퓨터는 첫 쉬기에 쉬기로 답하지 않고, 크게 불리할 때만 쉬어서 비긴다', () => {
+  for (const cho of Object.keys(SETUPS)) for (const han of Object.keys(SETUPS)) assert.notEqual(think({ cho, han, moves: [PASS], level: 'easy' }).move, PASS, `${cho} ${han}`);
+  const reply = (chas) => { // 초가 쉰 뒤 한이 쉬는가: 차 chas개를 한이 가졌을 때, 초가 가졌을 때
+    const pair = (sign) => {
+      const s = newState(board([4, 9, GUNG], [3, 0, -GUNG], ...[[0, 5], [8, 4]].slice(0, chas).map(([x, y]) => [x, y, CHA * sign])), CHO);
+      make(s, PASS);
+      return search(rules, s, { ms: 1e9, depth: 1, now: () => 0 }).move === PASS;
+    };
+    return [pair(-1), pair(1)];
+  };
+  assert.deepEqual(reply(2), [false, true], '앞서면 두고, 뒤지면 쉰다');
+});
+
+test('화면: 한 수 쉬기를 연달아 두 번 눌러도 한 번만 쉰다', async () => {
+  const page = await openPage(new URL('../', import.meta.url));
+  const { $, run, press, tap } = page;
+  try {
+    page.document.querySelector('input[value="two"]').checked = true;
+    press('Enter');
+    tap($('pass'));
+    run(0.2);
+    tap($('pass'));
+    assert.match($('hud').textContent, /^한 차례 · 초 쉼/);
+    run(0.3);
+    tap($('pass'));
+    assert.match($('hud').textContent, /^끝/);
+  } finally {
+    page.close();
+  }
+});

@@ -35,7 +35,8 @@ export const rules = {
     return s.side === CHO ? PLACE[piece][to] - PLACE[piece][from] : PLACE[piece][flip(to)] - PLACE[piece][flip(from)];
   },
   verdict(s) {
-    if (bikjang(s) || s.quiet >= QUIET || (s.past.at(-1).m === PASS && s.past.at(-2)?.m === PASS)) return 0;
+    if (bikjang(s) || s.quiet >= QUIET) return 0;
+    if (s.past.at(-1).m === PASS && s.past.at(-2)?.m === PASS) return 200; // 방금 쉰 쪽에는 -200: 크게 불리할 때만 쉬어서 비긴다
     const again = repetition(s, 2); // 수읽기에서는 한 번만 되풀이돼도 끝으로 본다
     return again ? (again.loser ? again.loser * s.side * -(MATE / 2) : 0) : null;
   },

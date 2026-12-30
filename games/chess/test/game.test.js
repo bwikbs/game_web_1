@@ -108,3 +108,30 @@ test('화면: 메뉴가 열린 동안 컴퓨터는 두지 않고, 이어서 하�
     page.close();
   }
 });
+
+test('화면: Worker를 만들지 못하거나 도중에 실패하거나 수 읽기가 오류를 내도 컴퓨터가 둔다', async () => {
+  const define = Object.defineProperty, RealMap = globalThis.Map;
+  for (const failure of ['생성자', '도중', '수 읽기']) {
+    if (failure === '생성자') Object.defineProperty = (o, k, d) => define(o, k, k === 'Worker' ? { ...d, value: class { constructor() { throw new Error('막힘'); } } } : d);
+    let page;
+    try { page = await openPage(new URL('../', import.meta.url)); } finally { Object.defineProperty = define; }
+    if (failure !== '생성자') globalThis.Worker.prototype.postMessage = function () { setTimeout(() => this.onerror?.({ type: 'error' })); };
+    const { $, run, press } = page, moved = () => $('board').querySelectorAll('.last').length;
+    try {
+      page.document.querySelector('input[value="black"]').checked = true;
+      press('Enter');
+      run(0.1);
+      assert.match($('hud').textContent, /생각 중/, failure);
+      press('Escape');
+      if (failure === '수 읽기') globalThis.Map = class { constructor() { throw new Error('수 읽기 오류'); } };
+      run(2);
+      assert.equal(moved(), 0, `${failure}: 메뉴가 열린 동안은 두지 않는다`);
+      press('Escape');
+      assert.equal(moved(), 2, failure);
+      assert.doesNotMatch($('hud').textContent, /생각 중/, failure);
+    } finally {
+      globalThis.Map = RealMap;
+      page.close();
+    }
+  }
+});
