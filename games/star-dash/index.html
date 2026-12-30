@@ -13,7 +13,7 @@
     button { border: 2px solid #fff; border-radius: 8px; background: #1b2b5e; color: #fff; font: inherit; cursor: pointer; }
     button:hover { background: #2c4590; }
     #hud, #pause { position: fixed; top: 12px; padding: 8px 12px; font-size: 16px; }
-    #hud { left: 12px; border-radius: 8px; background: rgba(0,0,0,0.5); pointer-events: none; }
+    #hud { left: 12px; max-width: calc(100% - 128px); word-break: keep-all; border-radius: 8px; background: rgba(0,0,0,0.5); pointer-events: none; }
     #pause { right: 12px; }
     #overlay { position: fixed; inset: 0; display: flex; overflow: auto; padding: 16px; background: rgba(5,10,30,0.7); text-align: center; }
     #menu { margin: auto; line-height: 1.6; } /* 낮은 창에서도 위가 잘리지 않고 스크롤된다 */

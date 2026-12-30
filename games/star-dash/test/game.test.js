@@ -133,6 +133,12 @@ test('줄마다 별이 있는 빈칸이 있고, 블록은 2~3개에서 7개로 �
   for (let i = 1; i < z.length; i++) near(z[i] - z[i - 1], G.GAP);
 });
 
+test('별은 아홉 칸에 고르게 놓인다', () => {
+  const count = CELLS.map(() => 0);
+  for (let seed = 0; seed < 2000; seed++) for (const row of G.newGame(seeded(seed)).rows) count[row.star]++;
+  for (const n of count) assert.ok(n > 750 && n < 1030, `${count}`); // 평균 889
+});
+
 test('속도는 줄지 않고 상한에서 멈춘다', () => {
   let prev = 0;
   for (let time = 0; time < 300; time++) {

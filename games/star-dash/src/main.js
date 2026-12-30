@@ -21,7 +21,7 @@ const SPACE = 0x101a3a;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(SPACE);
 scene.fog = new THREE.Fog(SPACE, 60, 150); // 새 줄이 나타나는 거리(166)보다 가깝게 끝난다
-// near가 커서 배를 지나친 블록은 화면을 가리기 전에 잘려 사라진다
+// 충돌 판정이 끝나는 z = DEPTH에서 블록 앞면이 near에 닿는다. draw가 그때 줄을 숨겨 잘린 속이 보이지 않는다
 const camera = new THREE.PerspectiveCamera(60, 1, 8.5, 600);
 const sun = new THREE.DirectionalLight(0xffffff, 2.5);
 sun.position.set(-3, 5, 6);
@@ -79,7 +79,10 @@ const dustGeometry = new THREE.BufferGeometry().setFromPoints(Array.from({ lengt
   const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 45; // 이동 범위 밖에만 둔다
   return new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, -Math.random() * DUST);
 }));
-const dustMaterial = new THREE.PointsMaterial({ color: 0xbfd4ff, size: 0.35 });
+const dustMaterial = new THREE.PointsMaterial({
+  color: 0xbfd4ff, size: 0.35,
+  transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, // 안개색이 된 먼지가 행성 위에 어두운 점으로 남지 않게
+});
 const dust = [0, 1].map(() => new THREE.Points(dustGeometry, dustMaterial));
 scene.add(...dust);
 
@@ -87,6 +90,7 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 let unitsPerPixel; // 끈 픽셀을 배가 움직일 거리로
 function resize() {
   const { innerWidth: w, innerHeight: h } = window;
+  if (!w || !h) return; // 0으로 나누면 끌기 목표가 NaN이 된다
   camera.aspect = w / h;
   camera.fov = viewFov(camera.aspect);
   camera.updateProjectionMatrix();
@@ -105,6 +109,7 @@ function draw() {
   game.rows.forEach((row, i) => {
     const { group, blocks, star } = rows[i];
     group.position.z = row.z;
+    group.visible = row.z < DEPTH;
     blocks.forEach((mesh, cell) => { mesh.visible = row.blocks.includes(cell); });
     star.visible = row.star >= 0;
     star.position.set(cellX(row.star), cellY(row.star), 0);
@@ -113,13 +118,14 @@ function draw() {
   const next = Math.max(...game.rows.map((row) => row.z).filter((z) => z < -DEPTH));
   aim.position.set(game.x, game.y, next + 1.7);
   dust.forEach((points, i) => { points.position.z = (still ? 0 : game.distance % DUST) - DUST * i; });
-  hud.textContent = `점수 ${score(game)} · 별 ${game.stars} · 최고 ${best}`;
+  hud.textContent = `점수 ${score(game)} · 별 ${game.stars} · 최고 ${Math.max(best, score(game))}`;
   renderer.render(scene, camera);
 }
 
 // ── 진행 ─────────────────────────────────────────────────
 let game = newGame();
 let best = readBest();
+let record = best; // 이 판을 시작할 때의 최고 점수. 일시정지에서 best가 올라도 그대로다
 let playing = false;
 const keys = new Set();
 let drag = null; // { id, px, py, x, y }: 손가락과, 배가 따라갈 자리
@@ -140,6 +146,7 @@ function openMenu(title, message, label) {
 function start() {
   if (game.over) game = newGame();
   best = Math.max(best, readBest()); // 다른 탭의 기록
+  if (game.time === 0) record = best;
   playing = true;
   overlay.hidden = true;
   pauseButton.hidden = false;
@@ -210,7 +217,7 @@ function loop(now) {
     update(game, dt, readInput());
     if (game.over) {
       keepBest();
-      openMenu('부딪혔어요', `${best === score(game) ? '새 기록! ' : ''}점수 ${score(game)} · 별 ${game.stars}개 · 최고 ${best}`, '다시 시작');
+      openMenu('부딪혔어요', `${score(game) > record && score(game) === best ? '새 기록! ' : ''}점수 ${score(game)} · 별 ${game.stars}개 · 최고 ${best}`, '다시 시작');
     }
   }
   draw();
