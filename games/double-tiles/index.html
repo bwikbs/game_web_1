@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>두 배 타일</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #3a2f2a; --panel: #6b5548; --accent: #ffcf6b; }
+    #board { --ratio: 1; position: relative; display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); container-type: size; border-radius: 12px; background: #8d7565; }
+    .hole { margin: 5%; border-radius: 8px; background: #a58e7d; }
+    .tile { position: absolute; left: 0; top: 0; z-index: 1; width: 25%; height: 25%; transition: transform 0.12s ease-out; }
+    .tile.gone { z-index: 0; }
+    .face { position: absolute; inset: 5%; display: grid; place-items: center; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.3); font-size: 11cqw; font-weight: 700; line-height: 1; }
+    .face.d3 { font-size: 8.5cqw; } .face.d4 { font-size: 6.8cqw; } .face.d5 { font-size: 5.4cqw; } .face.d6 { font-size: 4.6cqw; }
+    .fresh { animation: appear 0.15s 0.1s backwards; }
+    .grown { animation: pop 0.15s 0.08s; }
+    @keyframes appear { from { opacity: 0; transform: scale(0.4); } }
+    @keyframes pop { 50% { transform: scale(1.12); } }
+    @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .face { animation: none; } }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>메뉴</button>
+    </div>
+    <div id="stage"><div id="board" class="fit" aria-hidden="true"></div></div>
+    <p id="told" class="sr" role="status"></p>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">두 배 타일</h1>
+      <p id="message" role="status">같은 숫자끼리 밀어 합쳐 2048을 만드세요.</p>
+      <p class="help">방향키·W A S D, 또는 화면을 밀기<br>한 번 밀면 모든 타일이 그쪽 끝까지 움직이고, 빈칸에 새 타일이 하나 나옵니다.<br>더 밀 곳이 없으면 끝납니다. 2048을 만든 뒤에도 계속할 수 있습니다.<br>Esc·P 메뉴</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
