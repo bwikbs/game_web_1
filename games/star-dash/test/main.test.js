@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { Box3 } from 'three';
-import { DEPTH, LANE, cellX, cellY } from '../src/game.js';
+import { DEPTH, LANE, CAMERA_Z, cellX, cellY } from '../src/game.js';
 
 // main.js를 Node에서 그대로 실행하기 위한 대역: 화면 요소와 WebGL 렌더러만 바꾸고, 진행 중인 판을 엿본다
 const three = import.meta.resolve('three');
@@ -18,7 +18,10 @@ registerHooks({
 });
 let page; // 지금 열려 있는 페이지
 globalThis.FakeRenderer = class {
-  constructor() { if (!page.webgl) throw new Error('no WebGL'); }
+  constructor() {
+    page.paintedFirst = page.painted;
+    if (!page.webgl) throw new Error('no WebGL');
+  }
   domElement = page.canvas;
   setPixelRatio(ratio) { page.pixelRatio = ratio; }
   setSize() {}
@@ -31,19 +34,30 @@ const element = () => Object.assign(new EventTarget(), {
 
 // 페이지를 새로 연다
 let opened = 0;
-async function open({ webgl = true, store = new Map(), size } = {}) {
+async function open({ webgl = true, store = new Map(), size, calm = false, hidden = false } = {}) {
   const els = {};
   const $ = (id) => (els[id] ??= element());
   let frame, now = 0;
   globalThis.window = Object.assign(new EventTarget(), {
-    innerWidth: 800, innerHeight: 600, devicePixelRatio: 1, matchMedia: () => ({ matches: false }), ...size,
+    innerWidth: 800, innerHeight: 600, devicePixelRatio: 1, matchMedia: () => ({ matches: calm }), ...size,
   });
-  globalThis.document = Object.assign(new EventTarget(), { getElementById: $, body: { prepend() {} }, hidden: false });
+  globalThis.document = Object.assign(new EventTarget(), { getElementById: $, body: { prepend() {} }, hidden });
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
     getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)),
   } });
-  globalThis.requestAnimationFrame = (f) => { frame = f; };
+  // 첫 프레임은 저절로 오고(숨은 탭에는 오지 않는다), 그 뒤로는 run이 부른다
+  globalThis.requestAnimationFrame = (f) => {
+    if (!frame && !hidden) {
+      setTimeout(async () => {
+        f(0);
+        for (let i = 0; i < 9; i++) await null; // 화면은 콜백과 그 뒤의 마이크로태스크까지 끝나야 그려진다
+        page.painted = true;
+      });
+    }
+    frame = f;
+  };
   page = {
+    painted: false,
     $, store, webgl, canvas: element(),
     fire: (target, type, props) => target.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props)),
     key: (code, type = 'keydown') => page.fire(window, type, { code }),
@@ -328,16 +342,78 @@ test('큰 화면은 픽셀 수를 묶고, 느린 프레임이 이어지면 해�
     ['한 번으로 충분하면 거기서 멈춘다', [30, 0.75], [60, 0.75], [60, 0.75]],
     ['첫 번째만 도움이 돼도 남긴다', [20, 0.75], [30, 0.5625], [30, 0.5625]],
     ['30Hz 화면은 되돌리고 그만둔다', [30, 0.75], [30, 0.5625], [30, 1], [30, 1]],
-    ['아주 느리면 낮춘 채 둔다', [5, 0.75], [5, 0.5625], [5, 0.5625]],
+    ['아주 느려도 낮추고, 빨라졌으면 남긴다', [4, 0.75], [6, 0.5625], [8, 0.5625]],
   ]) {
     const p = await start();
     steps.forEach(([fps, quality], i) => assert.equal(fly(p, fps), quality, `${name}: ${i + 1}번째`));
   }
 
   const p = await start();
-  p.run(3, 1); // 처음 그리거나 멈칫한 긴 프레임 세 번
-  p.run(57 / 60);
+  p.run(20, 1); // 처음 그리거나 멈칫한 긴 프레임이 셋 중 하나여도 화면이 느린 것은 아니다
+  p.run(40 / 60);
+  assert.ok(p.playing());
   assert.equal(p.pixelRatio, 2);
+});
+
+test('메뉴와 일시정지에서는 속도를 재지 않는다', async () => {
+  const p = await open({ size: { devicePixelRatio: 2 } });
+  p.run(4, 20); // 80프레임: 재고 있다면 한 번 낮아진다
+  assert.equal(p.pixelRatio, 2);
+  p.click('start');
+  p.run(0.1);
+  p.key('KeyP');
+  p.run(4, 20);
+  assert.equal(p.pixelRatio, 2);
+});
+
+test('창 크기를 바꾸면 화면 비율과 픽셀 수가 따라간다', async () => {
+  const p = await open({ size: { devicePixelRatio: 2 } });
+  Object.assign(window, { innerWidth: 3840, innerHeight: 2160 });
+  p.fire(window, 'resize');
+  assert.equal(p.camera.aspect, 16 / 9);
+  assert.ok(Math.abs(3840 * 2160 * p.pixelRatio ** 2 - 2.5e6) < 1);
+});
+
+test('넓은 화면에서도 하늘이 끝까지 덮고, 16:9와 그보다 좁은 화면은 그대로다', async () => {
+  const p = await open();
+  const sky = p.scene.children.filter((o) => o.isPoints || o.geometry?.parameters?.width === 1600);
+  assert.equal(sky.length, 3); // 성운, 별 두 묶음
+  for (const [w, h] of [[390, 844], [800, 600], [1920, 1080], [2560, 1080], [3440, 1440], [3840, 1080], [5120, 1440]]) {
+    Object.assign(window, { innerWidth: w, innerHeight: h });
+    p.fire(window, 'resize');
+    // 배가 옆 끝에 있을 때 화면 끝이 닿는 자리
+    const reach = (CAMERA_Z - sky[0].position.z) * Math.tan(p.camera.fov * Math.PI / 360) * p.camera.aspect + LANE * 0.7;
+    for (const { scale } of sky) {
+      assert.ok(800 * scale.x >= reach, `${w}x${h}: ${800 * scale.x} < ${reach}`);
+      if (w / h <= 16 / 9) assert.equal(scale.x, 1);
+    }
+  }
+});
+
+test('동작 줄이기를 켜면 배의 기울기, 분사, 별, 먼지가 멈춘다', async () => {
+  for (const calm of [true, false]) {
+    const p = await open({ calm });
+    const [ship, ...rows] = p.scene.children.filter((o) => o.isGroup);
+    const moving = [
+      () => ship.rotation.x, () => ship.rotation.z, () => ship.children.at(-1).scale.z,
+      () => rows[0].children.at(-1).rotation.y, () => p.scene.children.findLast((o) => o.isLineSegments).position.z,
+    ];
+    const before = moving.map((get) => get());
+    p.click('start');
+    p.key('ArrowRight');
+    p.key('ArrowUp');
+    p.run(0.1);
+    assert.ok(p.game.x > 0 && p.game.y > 0);
+    moving.forEach((get, i) => assert.equal(get() === before[i], calm, `${i}`));
+  }
+});
+
+test('무거운 준비는 첫 화면이 그려진 뒤에 하고, 프레임이 오지 않는 숨은 탭에서도 멈추지 않는다', { timeout: 5000 }, async () => {
+  assert.ok((await open()).paintedFirst);
+  const p = await open({ hidden: true });
+  assert.equal(p.$('start').textContent, '시작');
+  p.click('start');
+  assert.ok(p.playing());
 });
 
 test('WebGL을 쓸 수 없으면 안내한다', async () => {

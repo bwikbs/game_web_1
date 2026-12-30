@@ -7,6 +7,12 @@ import { rockGeometries, createShip } from './models.js';
 const $ = (id) => document.getElementById(id);
 const hud = $('hud'), overlay = $('overlay'), startButton = $('start'), pauseButton = $('pause');
 
+// 무거운 준비는 "불러오는 중…"이 그려진 다음에 시작한다. 숨은 탭에는 프레임이 오지 않으므로 오래 기다리지 않는다
+await new Promise((done) => {
+  requestAnimationFrame(() => setTimeout(done));
+  setTimeout(done, 200);
+});
+
 // ── 렌더러 / 씬 ──────────────────────────────────────────
 let renderer;
 try {
@@ -122,6 +128,7 @@ function resize() {
   camera.aspect = w / h;
   camera.fov = viewFov(camera.aspect);
   camera.updateProjectionMatrix();
+  for (const o of [sky, ...starfield]) o.scale.x = Math.max(1, camera.aspect * 9 / 16); // 16:9보다 넓으면 하늘도 넓힌다
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2, Math.sqrt(2.5e6 / (w * h))) * quality); // 4K에서도 250만 픽셀까지만
   renderer.setSize(w, h);
   unitsPerPixel = 1.5 * 2 * CAMERA_Z * Math.tan(camera.fov * Math.PI / 360) / h; // 1.5: 짧게 끌어도 끝까지 가게
@@ -238,25 +245,24 @@ function readInput() {
   return { x: follow(drag.x, game.x), y: follow(drag.y, game.y) };
 }
 
-// 60프레임 평균이 22ms를 넘으면 해상도를 두 번까지 낮춘다. 그래도 빨라지지 않으면
+// 60프레임의 중앙값이 22ms를 넘으면 해상도를 두 번까지 낮춘다. 그래도 빨라지지 않으면
 // 30Hz 화면처럼 해상도 탓이 아니므로 되돌린다. 오르내리지 않게 판단은 거기서 끝낸다
-let frames = 0, spent = 0, slowest = 0, settled = false;
+let samples = [], slowest = 0, settled = false;
 function watchSpeed(dt) {
-  if (settled) return;
-  spent += Math.min(dt, 0.1); // 어쩌다 한 번 멈칫한 프레임에 휘둘리지 않게
-  if (++frames < 60) return;
+  if (settled || samples.push(dt) < 60) return;
+  const typical = samples.sort((a, b) => a - b)[30]; // 평균과 달리 가끔 멈칫한 프레임에 휘둘리지 않는다
+  samples = [];
   if (quality < 0.6) {
     settled = true;
-    if (slowest < 60 * 0.04 && spent > slowest * 0.9) { // 25fps도 안 되던 기기는 화면 주기 탓이 아니므로 낮춘 채 둔다
+    if (typical > slowest * 0.9) {
       quality = 1;
       resize();
     }
-  } else if (spent > 60 * 0.022) {
-    slowest = Math.max(slowest, spent);
+  } else if (typical > 0.022) {
+    slowest = Math.max(slowest, typical);
     quality *= 0.75;
     resize();
   }
-  frames = spent = 0;
 }
 
 let last = 0;

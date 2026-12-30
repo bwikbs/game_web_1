@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3 } from 'three';
 import { rockGeometries, createShip } from '../src/models.js';
-import { nebulaTexture } from '../src/textures.js';
+import { nebulaTexture, rockTextures, panelTextures, reflectionTexture } from '../src/textures.js';
 import { LANE, DEPTH } from '../src/game.js';
 
 test('소행성은 네모난 판정 칸을 앞에서 거의 채우고 벗어나지 않는다', () => {
@@ -35,4 +35,21 @@ test('하늘 가운데는 검다: 멀리서 안개에 잠겨 오는 소행성이
     sum += light;
   }
   assert.ok(sum > 0);
+});
+
+test('노멀맵의 법선은 길이가 1이다', () => {
+  for (const { normalMap } of [rockTextures(128), panelTextures(128)]) {
+    const { data } = normalMap.image;
+    for (let i = 0; i < data.length; i += 4) {
+      const length = Math.hypot(data[i] - 128, data[i + 1] - 128, data[i + 2] - 128) / 127;
+      assert.ok(Math.abs(length - 1) < 0.02, `${length}`);
+    }
+  }
+});
+
+test('배에 비치는 하늘은 매끄럽다: 255를 넘은 값이 0으로 돌아가 색이 뒤집히지 않는다', () => {
+  const { data, width } = reflectionTexture().image;
+  for (let i = width * 4; i < data.length; i++) {
+    assert.ok(Math.abs(data[i] - data[i - width * 4]) < 100, `${data[i - width * 4]} 다음이 ${data[i]}`);
+  }
 });

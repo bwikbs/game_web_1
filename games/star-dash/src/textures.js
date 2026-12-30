@@ -195,7 +195,7 @@ export function glowTexture(size) {
 
 // 배의 금속에 비치는 하늘: 어두운 바탕에 해 쪽의 밝은 띠와 행성빛
 export function reflectionTexture() {
-  const width = 128, height = 64, data = new Uint8Array(width * height * 4);
+  const width = 128, height = 64, data = new Uint8ClampedArray(width * height * 4);
   for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i += 4) {
     const up = y / height * 2 - 1, side = Math.cos((x / width - 0.3) * Math.PI * 2);
     const sky = 26 + 60 * smoothstep(up, -0.2, 1), strip = 190 * Math.exp(-(((up - 0.35 - side * 0.15) / 0.12) ** 2)) * smoothstep(side, 0, 1);
@@ -204,7 +204,7 @@ export function reflectionTexture() {
     data[i + 2] = sky * 1.6 + strip * 0.85;
     data[i + 3] = 255;
   }
-  const t = new THREE.DataTexture(data, width, height);
+  const t = new THREE.DataTexture(new Uint8Array(data.buffer), width, height);
   t.colorSpace = THREE.SRGBColorSpace;
   t.mapping = THREE.EquirectangularReflectionMapping;
   t.magFilter = t.minFilter = THREE.LinearFilter;
