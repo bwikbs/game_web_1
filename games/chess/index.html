@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>체스</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #2b2a33; --panel: #45434f; --accent: #f0c75e; }
+    #board { --ratio: 1; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); border-radius: 6px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .cell { position: relative; border: 0; border-radius: 0; background: #ecd9b4; color: inherit; padding: 0; container-type: size; }
+    .cell.dark { background: #a9764a; }
+    .cell.last { box-shadow: inset 0 0 0 100vmax rgba(255,214,64,0.35); }
+    .cell.picked { box-shadow: inset 0 0 0 100vmax rgba(90,170,90,0.55); }
+    .cell.check { box-shadow: inset 0 0 0 100vmax rgba(220,50,40,0.6); }
+    .cell.aimed { box-shadow: inset 0 0 0 4px #10204a; }
+    .cell.can::after { content: ''; position: absolute; inset: 36%; border-radius: 50%; background: rgba(20,60,30,0.8); }
+    .cell.can.full::after { inset: 4%; background: none; border: 0.35rem solid rgba(20,60,30,0.8); }
+    .cell:focus-visible { outline-color: #10204a; outline-offset: -4px; z-index: 1; } /* 강조색은 밝은 칸에서 보이지 않는다 */
+    .piece { position: absolute; inset: 0; display: grid; place-items: center; font: 78cqh/1 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'Apple Symbols', 'DejaVu Sans', sans-serif; }
+    .white { color: #fffdf6; -webkit-text-stroke: 1px #2a2420; text-shadow: 0 2px 3px rgba(0,0,0,0.45); }
+    .black { color: #2a2420; text-shadow: 0 0 2px #fff6df, 0 2px 3px rgba(0,0,0,0.35); }
+    /* 체스 글꼴이 없어도 글자로 알아본다 */
+    .piece i { position: absolute; right: 4%; bottom: 4%; min-width: 28cqh; border-radius: 4px; background: #fffdf6; color: #2a2420; font: bold max(22cqh, 10px)/1.2 sans-serif; -webkit-text-stroke: 0; text-shadow: none; }
+    .black i { background: #2a2420; color: #fffdf6; }
+    /* 낮은 창에서는 승격 버튼을 옆에 세워 판이 줄지 않게 */
+    @media (max-height: 500px) and (min-aspect-ratio: 8/5) { #promotion { position: absolute; right: 4px; bottom: 8px; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud" role="status"></div>
+      <button id="pause" type="button" hidden>메뉴</button>
+    </div>
+    <div id="stage"><div id="board" class="fit" role="group" aria-label="체스판"></div></div>
+    <div id="promotion" class="pad" hidden></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">체스</h1>
+      <p id="message" role="status">컴퓨터와 두거나 한 화면에서 둘이 번갈아 두세요.</p>
+      <fieldset class="levels" aria-label="상대">
+        <label><input type="radio" name="mode" value="white" checked>백으로 (먼저)</label>
+        <label><input type="radio" name="mode" value="black">흑으로</label>
+        <label><input type="radio" name="mode" value="two">둘이서</label>
+      </fieldset>
+      <fieldset class="levels" aria-label="컴퓨터 실력">
+        <label><input type="radio" name="level" value="easy" checked>쉬움</label>
+        <label><input type="radio" name="level" value="hard">어려움</label>
+      </fieldset>
+      <p class="help">방향키로 옮기고 Enter·Space로 집기와 놓기, 또는 눌러서 집고 갈 칸을 누르기 (칸이 작은 화면에서는 두 번)<br>Esc·P 메뉴<br>같은 자리 3번, 폰과 잡기 없이 50수는 저절로 무승부</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
