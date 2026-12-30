@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import { DEPTH, cellX, cellY } from '../src/game.js';
+import { Box3 } from 'three';
+import { DEPTH, LANE, cellX, cellY } from '../src/game.js';
 
 // main.js를 Node에서 그대로 실행하기 위한 대역: 화면 요소와 WebGL 렌더러만 바꾸고, 진행 중인 판을 엿본다
 const three = import.meta.resolve('three');
@@ -19,7 +20,7 @@ let page; // 지금 열려 있는 페이지
 globalThis.FakeRenderer = class {
   constructor() { if (!page.webgl) throw new Error('no WebGL'); }
   domElement = page.canvas;
-  setPixelRatio() {}
+  setPixelRatio(ratio) { page.pixelRatio = ratio; }
   setSize() {}
   render(scene, camera) { Object.assign(page, { scene, camera }); }
 };
@@ -30,12 +31,12 @@ const element = () => Object.assign(new EventTarget(), {
 
 // 페이지를 새로 연다
 let opened = 0;
-async function open({ webgl = true, store = new Map() } = {}) {
+async function open({ webgl = true, store = new Map(), size } = {}) {
   const els = {};
   const $ = (id) => (els[id] ??= element());
   let frame, now = 0;
   globalThis.window = Object.assign(new EventTarget(), {
-    innerWidth: 800, innerHeight: 600, devicePixelRatio: 1, matchMedia: () => ({ matches: false }),
+    innerWidth: 800, innerHeight: 600, devicePixelRatio: 1, matchMedia: () => ({ matches: false }), ...size,
   });
   globalThis.document = Object.assign(new EventTarget(), { getElementById: $, body: { prepend() {} }, hidden: false });
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
@@ -48,7 +49,7 @@ async function open({ webgl = true, store = new Map() } = {}) {
     key: (code, type = 'keydown') => page.fire(window, type, { code }),
     pointer: (type, clientX, pointerId = 1, clientY = 0) => page.fire(page.canvas, type, { pointerId, clientX, clientY, button: 0 }),
     click: (id) => page.fire($(id), 'click'),
-    run(seconds) { for (let i = 0; i < seconds * 60; i++) frame(now += 1000 / 60); },
+    run(seconds, fps = 60) { for (let i = 0; i < seconds * fps; i++) frame(now += 1000 / fps); },
     x: () => { page.run(1 / 60); return page.camera.position.x; }, // 카메라는 배를 따라간다
     get game() { return globalThis.lastGame; },
     crash(score) { // 이 점수로 바로 부딪힌다
@@ -62,7 +63,11 @@ async function open({ webgl = true, store = new Map() } = {}) {
     score: () => Number($('hud').textContent.match(/\d+/)[0]),
     resources() {
       const all = new Set();
-      page.scene.traverse((o) => { all.add(o); if (o.geometry) all.add(o.geometry).add(o.material); });
+      page.scene.traverse((o) => {
+        all.add(o);
+        if (o.geometry) all.add(o.geometry);
+        if (o.material) for (const v of [o.material, ...Object.values(o.material)]) if (v?.isMaterial || v?.isTexture) all.add(v);
+      });
       return all.size;
     },
   };
@@ -211,10 +216,17 @@ test('P와 Esc는 다시 누르면 재개하고, 누르고 있는 반복은 무�
   }
 });
 
-test('화면의 블록과 별은 판과 같고, 줄은 판정이 끝날 때까지만 잘리지 않은 채 보인다', async () => {
+test('화면의 소행성과 별은 판과 같고, 줄은 판정이 끝날 때까지만 잘리지 않은 채 보인다', async () => {
   const p = await open();
   const groups = p.scene.children.filter((o) => o.isGroup && o.children.length === 11); // 테두리, 블록 9, 별
   assert.equal(groups.length, p.game.rows.length);
+  // 돌려 놓은 뒤의 크기. 자기 칸을 벗어나면 빈칸을 막아 보인다
+  p.scene.updateMatrixWorld();
+  const sizes = groups.map((group) => group.children.slice(1, 10).map((mesh) => {
+    const box = new Box3().setFromObject(mesh, true), { x, y } = mesh.position;
+    assert.ok(Math.max(box.max.x - x, x - box.min.x, box.max.y - y, y - box.min.y) <= LANE / 2, '이웃 칸으로 나갔다');
+    return box.max.z - group.position.z;
+  }));
   const at = (list) => list.map(({ x, y }) => `${x},${y}`).sort();
   const cell = (i) => ({ x: cellX(i), y: cellY(i) });
   const check = () => p.game.rows.forEach((row, i) => {
@@ -226,7 +238,7 @@ test('화면의 블록과 별은 판과 같고, 줄은 판정이 끝날 때까�
     if (star.visible) assert.deepEqual(at([star.position]), at([cell(row.star)]));
     if (row.z < DEPTH) assert.ok(groups[i].visible, `판정이 남은 줄이 숨었다: ${row.z}`);
     if (groups[i].visible) {
-      const front = row.z + meshes[0].geometry.parameters.depth / 2;
+      const front = row.z + Math.max(...sizes[i]);
       assert.ok(front <= p.camera.position.z - p.camera.near, `앞면이 잘렸다: ${row.z}`);
     }
   });
@@ -290,6 +302,42 @@ test('끄는 중에 창 크기가 0이 되어도 배의 자리가 깨지지 않�
     assert.ok(p.game.x > 0 && p.game.y === 0);
     assert.deepEqual([p.camera.fov, p.camera.aspect], [fov, aspect]);
   }
+});
+
+test('큰 화면은 픽셀 수를 묶고, 느린 프레임이 이어지면 해상도를 두 번까지만 낮추며, 소용없으면 되돌린다', async () => {
+  const big = await open({ size: { innerWidth: 3840, innerHeight: 2160, devicePixelRatio: 2 } });
+  assert.ok(3840 * 2160 * big.pixelRatio ** 2 <= 2.5e6 + 1);
+
+  // 60프레임씩 날고 화질을 돌려준다
+  const fly = (p, fps) => {
+    for (let i = 0; i < 60; i++) {
+      for (const row of p.game.rows) row.blocks = [];
+      p.run(1 / fps, fps);
+    }
+    assert.ok(p.playing());
+    return p.pixelRatio / 2;
+  };
+  const start = async () => {
+    const p = await open({ size: { devicePixelRatio: 2 } });
+    p.click('start');
+    return p;
+  };
+  for (const [name, ...steps] of [
+    ['빠르면 그대로', [60, 1], [60, 1]],
+    ['두 번 낮춰 빨라지면 다시 올리지도 더 낮추지도 않는다', [30, 0.75], [30, 0.5625], [60, 0.5625], [60, 0.5625], [20, 0.5625]],
+    ['한 번으로 충분하면 거기서 멈춘다', [30, 0.75], [60, 0.75], [60, 0.75]],
+    ['첫 번째만 도움이 돼도 남긴다', [20, 0.75], [30, 0.5625], [30, 0.5625]],
+    ['30Hz 화면은 되돌리고 그만둔다', [30, 0.75], [30, 0.5625], [30, 1], [30, 1]],
+    ['아주 느리면 낮춘 채 둔다', [5, 0.75], [5, 0.5625], [5, 0.5625]],
+  ]) {
+    const p = await start();
+    steps.forEach(([fps, quality], i) => assert.equal(fly(p, fps), quality, `${name}: ${i + 1}번째`));
+  }
+
+  const p = await start();
+  p.run(3, 1); // 처음 그리거나 멈칫한 긴 프레임 세 번
+  p.run(57 / 60);
+  assert.equal(p.pixelRatio, 2);
 });
 
 test('WebGL을 쓸 수 없으면 안내한다', async () => {
