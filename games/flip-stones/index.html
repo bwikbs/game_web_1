@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>흑백 뒤집기</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #17302b; --panel: #2a5148; --accent: #ffd166; }
+    #hud { min-height: 2.7em; white-space: pre-line; }
+    #board {
+      --ratio: 1; --line: #174a33;
+      display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+      box-shadow: 0 0 0 5px #0f2a1f, 0 10px 24px 5px rgba(0,0,0,0.45);
+      background:
+        radial-gradient(circle at 25% 25%, var(--line) 4px, transparent 5px), radial-gradient(circle at 75% 25%, var(--line) 4px, transparent 5px),
+        radial-gradient(circle at 25% 75%, var(--line) 4px, transparent 5px), radial-gradient(circle at 75% 75%, var(--line) 4px, transparent 5px), #2f7d5b;
+    }
+    .cell { position: relative; border: 1px solid var(--line); border-radius: 0; background: none; perspective: 300px; }
+    .cell:hover { border-color: var(--line); }
+    .cell.can:hover { background: rgba(255,255,255,0.15); }
+    .cell:focus-visible { outline-offset: -3px; z-index: 1; }
+    .cell.can::after { content: ''; position: absolute; inset: 40%; border-radius: 50%; background: #e9ffd9; }
+    .cell.last::after { content: ''; position: absolute; inset: 3%; border: 2px solid var(--accent); border-radius: 50%; }
+    .stone { position: absolute; inset: 9%; transform-style: preserve-3d; transition: transform 0.35s; }
+    .stone.white { transform: rotateY(180deg); }
+    .side { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 2px 3px rgba(0,0,0,0.5); backface-visibility: hidden; -webkit-backface-visibility: hidden; background: radial-gradient(circle at 35% 30%, #666, #111 60%); }
+    .back { transform: rotateY(180deg); background: radial-gradient(circle at 35% 30%, #fff, #cfcabd 70%); }
+    .back::after { content: ''; position: absolute; inset: 22%; border: 1px solid #8d8776; border-radius: 50%; }
+    @media (prefers-reduced-motion: reduce) { .stone { transition: none; } }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud" role="status"></div>
+      <button id="pause" type="button" hidden>메뉴</button>
+    </div>
+    <div id="stage"><div id="board" class="fit" role="group" aria-label="8×8 판"></div></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">흑백 뒤집기</h1>
+      <p id="message" role="status">상대 돌을 사이에 끼워 내 색으로 뒤집으세요.</p>
+      <fieldset class="levels">
+        <label><input type="radio" name="level" value="easy" checked>쉬움</label>
+        <label><input type="radio" name="level" value="hard">어려움</label>
+      </fieldset>
+      <p class="help">내 돌은 검정이고 먼저 둡니다. 작은 점이 있는 칸을 누르세요.<br>둘 곳이 없으면 차례가 넘어가고, 둘 다 없으면 돌이 많은 쪽이 이깁니다.<br>방향키로 옮기고 Enter로 두기 · Esc·P 메뉴<br>두던 판을 버리거나 난이도를 바꾸면 연승이 끊깁니다.</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

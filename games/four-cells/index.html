@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>네 칸 카드</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #12382f; --panel: #1f5a4b; --accent: #ffd76a; --h: 16cqw; --step: 0.28; --font: 4.2cqw; }
+    #hud { min-height: 2.7em; white-space: pre-line; }
+    #board { --ratio: 8/7; container-type: size; }
+    /* 세로 화면에서는 판을 길게 써서 겹친 카드의 보이는 띠를 넓힌다 */
+    @media (max-aspect-ratio: 3/4) { :root { --step: 0.42; --font: 5cqw; } #board { --ratio: 8/11; } }
+    .row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1cqw; }
+    .top { height: var(--h); margin-bottom: 2.5cqw; }
+    .columns { height: calc(100cqh - var(--h) - 2.5cqw); }
+    .column { position: relative; --gap: min(calc(var(--h) * var(--step)), calc((100cqh - var(--h) * 2 - 2.5cqw) / var(--n))); }
+    .slot, .card { display: block; width: 100%; height: var(--h); padding: 0; border-radius: 1.2cqw; }
+    .slot { border: 1px dashed rgba(255,255,255,0.55); background: rgba(0,0,0,0.18); color: rgba(255,255,255,0.5); font-size: 7cqw; line-height: 1; }
+    .card { position: relative; overflow: hidden; border: 1px solid #8f8a7a; background: linear-gradient(160deg, #fffdf6, #f3eddc); box-shadow: 0 1px 3px rgba(0,0,0,0.45); color: #1c1c1c; }
+    .card:hover { border-color: #1c1c1c; }
+    .card.red { color: #c62828; }
+    .column .card { position: absolute; left: 0; top: calc(var(--k) * var(--gap)); }
+    .corner { position: absolute; left: 0.5cqw; top: 0; font-size: var(--font); font-weight: 700; line-height: 1.05; letter-spacing: -0.05em; white-space: nowrap; }
+    .column .corner { font-size: min(var(--font), calc(var(--gap) * 0.92)); }
+    .face { position: absolute; left: 0; right: 0; bottom: 6%; font-size: 7cqw; line-height: 1.1; text-align: center; }
+    .royal .face { background: linear-gradient(90deg, transparent, rgba(255,193,7,0.55) 25% 75%, transparent); font-family: Georgia, serif; font-weight: 700; }
+    .card.held { border-color: #b36b00; box-shadow: 0 0 0 2px var(--accent), 0 3px 8px rgba(0,0,0,0.6); background: #ffe9a8; }
+    .card:focus-visible, .slot:focus-visible { outline: 3px solid #2f6bff; outline-offset: -3px; }
+    .shake { animation: shake 0.3s; }
+    @keyframes shake { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+    @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud" role="status"></div>
+      <button id="pause" type="button" hidden>메뉴</button>
+    </div>
+    <div id="stage"><div id="board" class="fit" role="group" aria-label="카드 판"></div></div>
+    <div class="pad"><button type="button" data-key="KeyZ">되돌리기</button></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">네 칸 카드</h1>
+      <p id="message" role="status">빈칸 네 개를 써서 카드를 모두 무늬별로 모으세요.</p>
+      <p class="help">왼쪽 위 네 칸은 한 장씩 맡기는 빈칸, 오른쪽 위는 A부터 K까지 올리는 완성 더미입니다.<br>줄에서는 색이 다르고 하나 큰 카드 아래에 놓습니다. 빈칸과 빈 줄이 많을수록 여러 장을 한 번에 옮깁니다.<br>카드를 누르고 옮길 곳을 누르세요. 같은 카드를 다시 누르면 완성 더미로 올리거나 내려놓습니다.<br>방향키로 옮기고 Enter로 누르기 · Z 되돌리기 · Esc·P 메뉴</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
