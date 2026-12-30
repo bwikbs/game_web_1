@@ -16,8 +16,11 @@
     #hud { left: 12px; max-width: calc(100% - 128px); word-break: keep-all; border-radius: 8px; background: rgba(0,0,0,0.7); pointer-events: none; }
     #pause { right: 12px; }
     #overlay { position: fixed; inset: 0; display: flex; overflow: auto; padding: 16px; background: rgba(0,4,16,0.72); text-align: center; }
+    #overlay.late { animation: appear 0.25s 0.7s both; } /* 폭발이 보이도록 부딪힌 뒤에만 늦게 나타난다 */
+    @keyframes appear { from { opacity: 0; } }
     #menu { margin: auto; line-height: 1.6; } /* 낮은 창에서도 위가 잘리지 않고 스크롤된다 */
     #menu > * { margin-bottom: 12px; }
+    #mute { padding: 4px 12px; }
     #start { padding: 10px 32px; font-size: 20px; }
     #menu a { color: #fff; }
   </style>
@@ -29,8 +32,9 @@
     <div id="menu">
       <h1 id="title">스타 대시</h1>
       <p id="message" role="status">불러오는 중…</p>
-      <p>방향키·WASD 또는 화면을 끌어서 이동<br>Esc·P 일시정지</p>
+      <p>방향키·WASD 또는 화면을 끌어서 이동<br>Esc·P 일시정지 · M 소리</p>
       <button id="start" type="button" hidden>시작</button>
+      <p><button id="mute" type="button" hidden></button></p>
       <p><a href="../../">← 게임 목록</a></p>
     </div>
   </div>

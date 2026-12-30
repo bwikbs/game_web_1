@@ -20,10 +20,17 @@ test('소행성은 네모난 판정 칸을 앞에서 거의 채우고 벗어나�
   }
 });
 
+test('소행성의 꼭짓점마다 길이가 1인 법선이 있다: 없으면 빛을 받지 못한다', () => {
+  for (const { attributes: { position, normal } } of rockGeometries()) {
+    assert.equal(normal?.count, position.count);
+    for (let i = 0; i < normal.count; i++) assert.ok(Math.abs(Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i)) - 1) < 1e-3);
+  }
+});
+
 test('배는 화면이 보장하는 폭(중심에서 1)을 넘지 않고, 분사가 near에 잘리지 않는다', () => {
   const box = new Box3().setFromObject(createShip(null, null).ship, true);
   assert.ok(box.max.x <= 1 && box.min.x >= -1 && box.max.y <= 0.7);
-  assert.ok(box.max.z * 1.12 <= 3.5 && box.min.z >= -DEPTH);
+  assert.ok(box.max.z * 1.18 <= 3.5 && box.min.z >= -DEPTH);
 });
 
 test('하늘 가운데는 검다: 멀리서 안개에 잠겨 오는 소행성이 튀어 보이지 않는다', () => {
