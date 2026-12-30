@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>주사위 장부</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #2b1d3a; --panel: #4a3563; --accent: #ffcf6e; --die: min(84px, 17cqw, 19cqh); }
+    #hud { min-height: 2.7em; white-space: pre-line; }
+    .table { display: grid; grid-template: "dice" auto "list" minmax(0, 1fr) "sum" auto / minmax(0, 1fr); gap: 6px; width: 100%; max-width: 720px; height: 100%; }
+    #dice { grid-area: dice; display: flex; justify-content: center; gap: 2cqw; padding: 4px 0 28px; }
+    #list { grid-area: list; display: grid; grid-auto-flow: column; grid-template: repeat(6, minmax(0, 64px)) / repeat(2, minmax(0, 1fr)); gap: 4px 8px; align-content: center; }
+    #sum { grid-area: sum; text-align: center; font-size: 17px; font-weight: 700; }
+    .die { position: relative; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); flex: none; width: var(--die); height: var(--die); padding: calc(var(--die) * 0.12); border: 3px solid transparent; border-radius: 20%; background: linear-gradient(145deg, #fff, #e4dccb) border-box; box-shadow: 0 4px 8px rgba(0,0,0,0.5); }
+    .die.held { translate: 0 8px; border-color: var(--accent); box-shadow: 0 0 0 2px #7a4d00, 0 4px 8px rgba(0,0,0,0.5); }
+    .die.idle { opacity: 0.45; }
+    .pip { margin: 12%; border-radius: 50%; }
+    .pip.on { background: radial-gradient(circle at 40% 35%, #6a4f86, #1d1029 65%); }
+    .tag { position: absolute; left: 0; right: 0; top: calc(100% + 1px); color: var(--accent); font-size: 13px; line-height: 16px; text-align: center; }
+    .roll0 { animation: roll0 0.4s; }
+    .roll1 { animation: roll1 0.4s; } /* 이름이 달라야 거듭 굴릴 때 다시 움직인다 */
+    @keyframes roll0 { 20% { rotate: -25deg; } 45% { rotate: 20deg; } 70% { rotate: -12deg; } }
+    @keyframes roll1 { 20% { rotate: -25deg; } 45% { rotate: 20deg; } 70% { rotate: -12deg; } }
+    .box { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; column-gap: 6px; min-height: 0; padding: 0 12px; border-width: 1px; line-height: 1.2; text-align: left; }
+    .box .rule { display: none; grid-area: 2 / 1; color: #d9c9ee; font-size: 12px; }
+    .box .score { grid-area: 1 / 2 / span 2 / auto; color: #d3c0ea; font-size: 17px; font-variant-numeric: tabular-nums; }
+    .box.done { border-color: transparent; background: #1c1128; cursor: default; }
+    .box.done .score { color: var(--accent); font-size: 20px; font-weight: 700; }
+    @container (min-width: 600px) and (min-height: 500px) { .box .rule { display: block; } }
+    /* 낮은 가로 화면: 주사위를 왼쪽, 장부를 오른쪽에 */
+    @container (min-width: 500px) and (max-height: 380px) {
+      .table { --die: min(52px, 7cqw); grid-template: "dice list" minmax(0, 1fr) "sum list" auto / 2fr 3fr; }
+      #dice { gap: 0.5cqw; align-items: center; }
+    }
+    @media (prefers-reduced-motion: reduce) { .die { animation: none; } }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud" role="status"></div>
+      <button id="pause" type="button" hidden>메뉴</button>
+    </div>
+    <div id="stage">
+      <div class="table">
+        <div id="dice" role="group" aria-label="주사위"></div>
+        <div id="list" role="group" aria-label="장부"></div>
+        <p id="sum"></p>
+      </div>
+    </div>
+    <div class="pad"><button id="roll" type="button">굴리기</button></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">주사위 장부</h1>
+      <p id="message" role="status">주사위 다섯 개를 세 번까지 굴려 열두 칸을 채우세요.</p>
+      <p class="help">남길 주사위를 누르고 나머지를 다시 굴린 뒤, 한 칸을 골라 점수를 적습니다. 칸마다 한 번만 적고, 맞지 않으면 0점입니다.<br>
+        1~6의 합: 그 눈만 더함 (여섯 칸의 합이 63 이상이면 +35)<br>
+        초이스: 다섯 개의 합 · 포카드: 같은 눈 4개 이상이면 다섯 개의 합<br>
+        풀하우스: 정확히 3개 + 2개면 다섯 개의 합<br>
+        작은 줄: 이어진 눈 4개 15점 · 큰 줄: 이어진 눈 5개 30점<br>
+        다섯 쌍둥이: 다섯 개가 모두 같으면 50점<br>
+        R 굴리기 · 1~5 남기기 · 방향키로 칸을 고르고 Enter로 적기 · Esc·P 메뉴</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
