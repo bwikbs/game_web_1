@@ -11,11 +11,18 @@ npm run dev     # http://localhost:5173 (게임 선택 페이지)
 
 ## 새 게임 추가
 
-1. `games/<이름>/index.html`을 만듭니다. 스크립트는 `./src/main.js`처럼 상대 경로로 불러옵니다. 빌드에는 자동으로 포함됩니다.
-2. 루트 `index.html` 목록에 `<li><a href="./games/<이름>/">` 항목을 추가합니다. 끝의 `/`는 필수입니다.
+1. `games/<이름>/`에 `index.html`, `src/game.js`(규칙), `src/main.js`(화면과 입력), `test/game.test.js`를 만듭니다. 빌드에는 자동으로 포함됩니다.
+2. 루트 `index.html`의 알맞은 분류에 `<li><a href="./games/<이름>/"><h3>이름</h3><p>한 줄 설명</p></a></li>`를 추가합니다. 끝의 `/`는 필수입니다.
 3. 모든 게임이 같은 localStorage를 쓰므로 저장 키에 게임 이름을 붙입니다.
 
-`games/`에는 게임 폴더만 둡니다.
+`games/`에는 게임 폴더만 둡니다. 게임끼리는 서로 불러오지 않고, 함께 쓰는 것은 `common/`에 둡니다.
+
+- `menu.js` — 시작·일시정지·끝 메뉴와 키 입력, `game.css` — 화면 틀
+- `best.js` — 최고 기록, `input.js` — 끌기와 밀기, `canvas.js` — 2D 캔버스, `random.js` — 시드 난수
+- `stage3d.js` — 3D 렌더러와 코드로 만드는 텍스처, `search.js` — 체스·장기의 수 읽기
+- `test/` — 위의 테스트와, 모든 게임의 화면 코드를 가짜 DOM에서 돌려 보는 점검
+
+웹크래프트와 스타 대시는 `common/`을 쓰지 않습니다.
 
 ## ⛏ 웹크래프트 (WebCraft)
 

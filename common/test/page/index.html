@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>시험</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../game.css">
+  <style>
+    :root { --bg: #27507a; --panel: #1c3b5c; --accent: #ffd76a; }
+    #board { --ratio: 400/640; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"><canvas id="board" class="fit"></canvas></div>
+  <div class="pad"><button type="button" data-key="KeyZ">되돌리기</button><button type="button" id="own">따로</button></div></main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">시험</h1>
+      <p id="message" role="status">구름을 밟고 끝없이 뛰어오르세요.</p>
+      <p class="help">←→ 또는 A·D, 화면 왼쪽·오른쪽 누르고 있기<br>Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

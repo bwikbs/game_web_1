@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "server": "node games/webcraft/server.js",
-    "test": "node --test \"games/**/*.test.js\""
+    "test": "node --test \"common/**/*.test.js\" \"games/**/*.test.js\""
   },
   "repository": {
     "type": "git",
