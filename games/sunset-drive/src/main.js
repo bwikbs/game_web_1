@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createMenu } from '../../../common/menu.js';
 import { readBest, saveBest } from '../../../common/best.js';
-import { drag } from '../../../common/input.js';
 import { seeded } from '../../../common/random.js';
 import { createStage, addMesh, noise, paint, mix } from '../../../common/stage3d.js';
 import { newGame, update, ROAD, GATE_AT, HALF, LAPS, MAX_SPEED, BONUS } from './game.js';
@@ -214,7 +213,7 @@ function blow(dt) {
 let game = newGame();
 let best = readBest(KEY), record = best;
 let touch = false;      // 손가락으로 몬다. 가속은 저절로 된다
-let steer = 0;          // 끌어서 꺾은 정도
+let steer = 0, held = null; // 끌어서 꺾은 정도, 핸들을 잡은 손가락 { id, x }
 let look = game.heading; // 카메라가 보는 쪽. 차를 조금 늦게 따라간다
 let said = 0, rolled = 0, braking = false;
 const tenths = (n) => `${(n / 10).toFixed(1)}초`;
@@ -223,19 +222,27 @@ const menu = createMenu({
   start() {
     game = newGame();
     look = game.heading;
-    steer = said = 0;
+    said = 0;
+    release();
     for (const p of puffs) p.age = 1;
     record = best = readBest(KEY) || best;
   },
-  pause: () => `${lap()}/${LAPS}바퀴 · 남은 ${game.left.toFixed(1)}초`,
-  resume() { steer = 0; },
+  pause() { release(); return `${lap()}/${LAPS}바퀴 · 남은 ${game.left.toFixed(1)}초`; },
   key(code) { if (code === 'ArrowUp' || code === 'KeyW' || code === 'KeyS') touch = false; }, // ↓는 화면의 감속 버튼도 쓴다
 });
-drag(stage.canvas, menu, {
-  down() { touch = true; },
-  move(p, from) { steer = clamp((p.x - from.x) / REACH); },
-  up() { steer = 0; }, cancel() { steer = 0; },
+const release = () => { steer = 0; held = null; };
+// 엄지를 바꿔 대도 끊기지 않게 마지막에 댄 손가락을 따른다 (common의 drag는 첫 손가락만 따른다)
+stage.canvas.addEventListener('pointerdown', (e) => {
+  if (!menu.playing || e.button !== 0) return;
+  stage.canvas.setPointerCapture(e.pointerId);
+  release();
+  held = { id: e.pointerId, x: e.clientX };
+  touch = true;
 });
+stage.canvas.addEventListener('pointermove', (e) => {
+  if (menu.playing && held?.id === e.pointerId) steer = clamp((e.clientX - held.x) / REACH);
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.canvas.addEventListener(type, (e) => { if (held?.id === e.pointerId) release(); });
 const lap = () => Math.max(1, Math.min(LAPS, game.lap));
 
 function input() {

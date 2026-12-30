@@ -18,10 +18,12 @@
     #track { position: relative; height: 14px; margin-top: 6px; border-radius: 7px; background: linear-gradient(to right, transparent calc(50% - 1px), #fff calc(50% - 1px), #fff calc(50% + 1px), transparent calc(50% + 1px)), #4a3f78; }
     #track.fill { background: linear-gradient(to right, #2f4f9e, #b0487e, #e0803a); }
     #needle { position: absolute; top: -4px; width: 6px; height: 22px; margin-left: -3px; border: 1px solid #000; border-radius: 3px; background: var(--accent); }
-    /* 낮은 창: 가운데의 공을 가리지 않게 눈금은 왼쪽, 버튼은 오른쪽 아래로 */
-    @media (max-height: 600px) and (min-width: 600px) {
+    /* 낮은 가로 화면: 가운데의 핀과 공을 가리지 않게 점수판과 눈금은 왼쪽, 버튼은 오른쪽 아래로 */
+    @media (max-height: 600px) and (orientation: landscape) {
+      #card { align-self: flex-start; max-width: min(280px, 50% - 24px); font-size: 11px; }
       #gauge { align-self: flex-start; width: 210px; }
       .pad { position: absolute; right: 8px; bottom: 8px; }
+      .pad button { padding: 4px 8px; }
     }
   </style>
 </head>

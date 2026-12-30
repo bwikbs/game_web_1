@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createMenu } from '../../../common/menu.js';
 import { readBest, saveBest } from '../../../common/best.js';
-import { drag } from '../../../common/input.js';
 import { createStage, addMesh, fitDistance, noise, paint, wood, mix } from '../../../common/stage3d.js';
 import { newGame, update, BALL, WALL, HOLE, GOAL, LIVES, TILT } from './game.js';
 import { BOARDS } from './boards.js';
@@ -108,25 +107,31 @@ function build(board) {
 // ── 진행 ─────────────────────────────────────────────────
 let best = readBest(KEY), record = best;
 let said = 0;          // 몇 번째 판인지 알리는 남은 시간
-let pull = { x: 0, y: 0 }; // 끌어서 기울인 정도
+let pull = { x: 0, y: 0 }, held = null; // 끌어서 기울인 정도, 판을 잡은 손가락 { id, x, y }
 const tenths = (n) => `${(n / 10).toFixed(1)}초`;
 
 const menu = createMenu({
   start() {
     game = newGame();
-    pull = { x: 0, y: 0 };
+    release();
     sinking = null;
     said = 0;
     record = best = readBest(KEY) || best;
   },
-  pause: () => `${game.level + 1}번째 판 · ${game.time.toFixed(1)}초`,
-  resume() { pull = { x: 0, y: 0 }; },
+  pause() { release(); return `${game.level + 1}번째 판 · ${game.time.toFixed(1)}초`; },
 });
-const release = () => { pull = { x: 0, y: 0 }; };
-drag(stage.canvas, menu, {
-  move(p, from) { pull = { x: clamp((p.x - from.x) / REACH), y: clamp((p.y - from.y) / REACH) }; },
-  up: release, cancel: release,
+const release = () => { pull = { x: 0, y: 0 }; held = null; };
+// 엄지를 바꿔 대도 끊기지 않게 마지막에 댄 손가락을 따른다 (common의 drag는 첫 손가락만 따른다)
+stage.canvas.addEventListener('pointerdown', (e) => {
+  if (!menu.playing || e.button !== 0) return;
+  stage.canvas.setPointerCapture(e.pointerId);
+  release();
+  held = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
+stage.canvas.addEventListener('pointermove', (e) => {
+  if (menu.playing && held?.id === e.pointerId) pull = { x: clamp((e.clientX - held.x) / REACH), y: clamp((e.clientY - held.y) / REACH) };
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.canvas.addEventListener(type, (e) => { if (held?.id === e.pointerId) release(); });
 function input() {
   const on = (...codes) => (codes.some((c) => menu.keys.has(c)) ? 1 : 0);
   const x = on('ArrowRight', 'KeyD') - on('ArrowLeft', 'KeyA'), y = on('ArrowDown', 'KeyS') - on('ArrowUp', 'KeyW');
