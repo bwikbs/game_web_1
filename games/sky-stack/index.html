@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>하늘 탑</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #241a3a; --panel: #46356b; --accent: #ffb36b; }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">하늘 탑</h1>
+      <p id="message" role="status">오가는 판을 맞춰 높이 쌓으세요.</p>
+      <p class="help">Space·Enter 또는 화면을 눌러 멈추기<br>연속으로 꼭 맞히면 판이 넓어집니다<br>Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
