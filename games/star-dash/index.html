@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스타 대시</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { overflow: hidden; background: #101a3a; color: #fff; font-family: 'Segoe UI', sans-serif; user-select: none; -webkit-user-select: none; }
+    canvas { position: fixed; inset: 0; touch-action: none; }
+    button { border: 2px solid #fff; border-radius: 8px; background: #1b2b5e; color: #fff; font: inherit; cursor: pointer; }
+    button:hover { background: #2c4590; }
+    #hud, #pause { position: fixed; top: 12px; padding: 8px 12px; font-size: 16px; }
+    #hud { left: 12px; border-radius: 8px; background: rgba(0,0,0,0.5); pointer-events: none; }
+    #pause { right: 12px; }
+    #overlay { position: fixed; inset: 0; display: flex; overflow: auto; padding: 16px; background: rgba(5,10,30,0.7); text-align: center; }
+    #menu { margin: auto; line-height: 1.6; } /* 낮은 창에서도 위가 잘리지 않고 스크롤된다 */
+    #menu > * { margin-bottom: 12px; }
+    #start { padding: 10px 32px; font-size: 20px; }
+    #menu a { color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="hud"></div>
+  <button id="pause" type="button" hidden>일시정지</button>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">스타 대시</h1>
+      <p id="message" role="status">불러오는 중…</p>
+      <p>방향키·WASD 또는 화면을 끌어서 이동<br>Esc·P 일시정지</p>
+      <button id="start" type="button" hidden>시작</button>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
