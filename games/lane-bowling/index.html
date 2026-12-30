@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>밤샘 볼링장</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #1c1533; --panel: #3d2f6b; --accent: #7fe3e8; }
+    #stage { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+    #card { display: grid; grid-template-columns: repeat(9, 1fr) 1.5fr; width: 100%; max-width: 640px; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.65); font-size: 13px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+    #card > div { padding: 2px 0; border: 1px solid rgba(255,255,255,0.25); }
+    #card span { display: block; height: 20px; white-space: nowrap; }
+    #card .total { font-weight: 700; }
+    #card > .now { border-color: var(--accent); background: #2b5a66; }
+    #gauge { width: 260px; padding: 8px 12px; border-radius: 8px; background: rgba(0,0,0,0.65); font-size: 15px; line-height: 20px; text-align: center; word-break: keep-all; }
+    #track { position: relative; height: 14px; margin-top: 6px; border-radius: 7px; background: linear-gradient(to right, transparent calc(50% - 1px), #fff calc(50% - 1px), #fff calc(50% + 1px), transparent calc(50% + 1px)), #4a3f78; }
+    #track.fill { background: linear-gradient(to right, #2f4f9e, #b0487e, #e0803a); }
+    #needle { position: absolute; top: -4px; width: 6px; height: 22px; margin-left: -3px; border: 1px solid #000; border-radius: 3px; background: var(--accent); }
+    /* 낮은 가로 화면: 가운데의 핀과 공을 가리지 않게 점수판과 눈금은 왼쪽, 버튼은 오른쪽 아래로 */
+    @media (max-height: 600px) and (orientation: landscape) {
+      #card { align-self: flex-start; max-width: min(280px, 50% - 24px); font-size: 11px; }
+      #gauge { align-self: flex-start; width: 210px; }
+      .pad { position: absolute; right: 8px; bottom: 8px; }
+      .pad button { padding: 4px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage">
+      <div id="card" role="group" aria-label="점수판"></div>
+      <div id="gauge">
+        <p id="phase" role="status"></p>
+        <div id="track"><div id="needle"></div></div>
+      </div>
+    </div>
+    <div class="pad">
+      <button type="button" data-key="KeyZ">이전</button>
+      <button type="button" data-key="ArrowLeft" aria-label="왼쪽">◀</button>
+      <button id="next" type="button" data-key="Space">다음</button>
+      <button type="button" data-key="ArrowRight" aria-label="오른쪽">▶</button>
+    </div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">밤샘 볼링장</h1>
+      <p id="message" role="status">자리, 회전, 방향, 세기를 차례로 정해 핀을 쓰러뜨리세요. 열 프레임입니다.</p>
+      <p class="help">←→ 또는 화면을 좌우로 끌어 자리와 회전 정하기<br>Space 또는 화면을 눌러 다음 단계, Z 이전 단계<br>방향과 세기는 움직이는 바늘을 눌러서 멈추기<br>Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

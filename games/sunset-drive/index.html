@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>노을 질주</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #3a2440; --panel: #6a3c4e; --accent: #ffb070; }
+    #hud.late { color: #ff9d92; font-weight: 700; }
+    @media (orientation: landscape) { .pad { align-self: flex-start; } } /* 왼손 엄지에 가깝게 */
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"></div>
+    <div class="pad"><button type="button" data-key="ArrowDown">감속</button></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">노을 질주</h1>
+      <p id="message" role="status">시간이 다 되기 전에 산길 세 바퀴를 도세요. 문을 지날 때마다 7초를 더 얻습니다.</p>
+      <p class="help">↑·W 가속, ↓·S 감속, ←→ 또는 A·D 방향<br>화면을 누르면 저절로 달리고, 좌우로 끌면 방향을 틉니다<br>길을 벗어나면 느려집니다<br>Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
