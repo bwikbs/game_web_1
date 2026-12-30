@@ -1,7 +1,6 @@
 import { createMenu } from '../../../common/menu.js';
 import { readBest, saveBest } from '../../../common/best.js';
 import { setupCanvas } from '../../../common/canvas.js';
-import { drag } from '../../../common/input.js';
 import { newGame, update, score, W, H, CLOUD } from './game.js';
 
 const KEY = 'cloud-stairs-best-v1';
@@ -11,23 +10,31 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let game = newGame();
 let best = readBest(KEY), record = best; // record: 이 판을 시작할 때의 최고 기록
-let held = 0;                            // 누르고 있는 쪽 -1, 0, 1
+const touches = new Map();               // 누르고 있는 손가락마다의 쪽 -1, 1. 마지막에 누른 쪽으로 간다
 
 const keep = () => { best = saveBest(KEY, Math.max(best, score(game))); };
 const menu = createMenu({
   start() {
     game = newGame();
-    held = 0;
+    touches.clear();
     record = best = Math.max(best, readBest(KEY));
   },
-  pause() { keep(); return `${score(game)}m`; },
+  pause() { touches.clear(); keep(); return `${score(game)}m`; },
 });
-const side = (p) => { held = p.x < W / 2 ? -1 : 1; };
-drag(canvas, menu, { down: side, move: side, up() { held = 0; }, cancel() { held = 0; } }, [W, H]);
+// 두 엄지를 번갈아 쓰므로 한 손가락만 따르는 drag 대신 직접 듣는다. 판 밖의 빈 곳도 누를 수 있다
+const stage = $('stage');
+const side = (e) => { const r = stage.getBoundingClientRect(); touches.set(e.pointerId, e.clientX < r.left + r.width / 2 ? -1 : 1); };
+stage.addEventListener('pointerdown', (e) => {
+  if (!menu.playing || e.button !== 0) return;
+  stage.setPointerCapture(e.pointerId);
+  side(e);
+});
+stage.addEventListener('pointermove', (e) => { if (touches.has(e.pointerId)) side(e); });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(type, (e) => touches.delete(e.pointerId));
 
 function input() {
   const { keys } = menu, x = (keys.has('ArrowRight') || keys.has('KeyD')) - (keys.has('ArrowLeft') || keys.has('KeyA'));
-  return x || held;
+  return x || ([...touches.values()].at(-1) ?? 0);
 }
 
 // ── 그리기. 높이 y를 화면 좌표로 ──

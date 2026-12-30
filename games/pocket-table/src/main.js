@@ -214,7 +214,7 @@ function aim() {
   if (!guide.visible) return;
   const b = game.balls[0], end = aimLine(game, angle), x = X(b.x), z = Z(b.y);
   path(x, z, angle, Math.hypot(end.x - b.x, end.y - b.y) / 10);
-  ring.position.set(X(end.x), 0.02, Z(end.y));
+  ring.position.set(X(end.x), BALL, Z(end.y));
   const target = game.balls[end.ball];
   push(X(target.x), Z(target.y), Math.atan2(end.ny, end.nx), end.ball ? 1.6 : 0);
   cue.position.x = x;

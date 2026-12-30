@@ -160,6 +160,17 @@ test('겨눔선이 닿는 자리와 실제 첫 충돌 자리가 1cm 안이다', 
   assert.deepEqual([end.x, Math.round(end.y), end.ball], [R, 50, 0]);
 });
 
+test('겨눔선은 가는 길의 포켓에서 끝난다', () => {
+  const game = table({ x: 60, y: 5 }, ball(150, 5)), end = aimLine(game, 0);
+  assert.equal(end.ball, 0);
+  assert.ok(Math.abs(Math.hypot(end.x - POCKETS[4][0], end.y - POCKETS[4][1]) - POCKETS[4][2]) < 1e-6);
+  shoot(game, 0, 0.5);
+  settle(game);
+  assert.ok(game.turn.scratch && game.balls[1].x === 150, '실제로도 빠진다');
+  const before = aimLine(table({ x: 60, y: 5 }, ball(80, 5)), 0);
+  assert.equal(before.ball, 1, '포켓보다 앞에 있는 공에는 닿는다');
+});
+
 test('fps가 달라도 같은 자리에 멈춘다', () => {
   const ends = [20, 60, 144].map((fps) => { const game = newGame(seeded(3)); shoot(game, 0.02, 0.9); settle(game, 1 / fps); return game; });
   for (const g of ends) assert.deepEqual(g.balls, ends[0].balls);

@@ -184,8 +184,8 @@ function tank(who, degrees) {
   }
   ctx.restore();
   // 이름과 체력. 포신보다 위에
-  const bar = 64, left = clamp(x - bar / 2, 6, W - bar - 6), up = y - 40;
-  text(`${who ? '상대' : '나'} ${game.hp[who]}`, left + bar / 2, up - 14, 18, '#fff');
+  const bar = 64, center = clamp(x, 56, W - 56), left = center - bar / 2, up = y - 40;
+  text(`${who ? '상대' : '나'} ${game.hp[who]}`, center, up - 18, 26, '#fff');
   ctx.fillStyle = 'rgba(10,16,30,0.85)';
   ctx.fillRect(left - 2, up - 2, bar + 4, 10);
   ctx.fillStyle = who ? '#ff7a70' : '#6ab0ff';
@@ -222,13 +222,13 @@ function boom({ x, y, hurt, age }) {
   hurt.forEach((n, who) => {
     if (!n) return;
     const c = cannon(game, who);
-    text(`-${n}`, clamp(c.x, 30, W - 30), c.y - 84 - (calm.matches ? 0 : 20 * age), 26, '#ffe27a');
+    text(`-${n}`, clamp(c.x, 30, W - 30), c.y - 90 - (calm.matches ? 0 : 20 * age), 26, '#ffe27a');
   });
 }
 
 function wind() {
-  const strength = Math.round(Math.abs(game.wind) * 10), dir = Math.sign(game.wind), x = W / 2, y = 52;
-  text(`바람 ${strength}`, x, 24, 20, '#fff');
+  const strength = Math.round(Math.abs(game.wind) * 10), dir = Math.sign(game.wind), x = W / 2, y = 54;
+  text(`바람 ${strength}`, x, 20, 26, '#fff');
   if (!strength) return;
   const reach = 14 + strength * 5;
   ctx.lineCap = 'round';
@@ -261,7 +261,7 @@ function draw() {
   }
   if (game.blast) boom(game.blast);
   wind();
-  if (game.turn === 1 && !game.over && !game.won) text('상대 차례', W / 2, 84, 20, '#ffd2c8');
+  if (game.turn === 1 && !game.over && !game.won) text('상대 차례', W / 2, 90, 26, '#ffd2c8');
   $('hud').textContent = `각도 ${Math.round(angle)}° · 세기 ${Math.round(power)} · 이긴 상대 ${game.wins} · 최고 ${Math.max(best, game.wins)}`;
 }
 

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, update, gapAt, jumpHeight, score, across, W, H, CLOUD, HALF } from '../src/game.js';
 import { seeded } from '../../../common/random.js';
+import { openPage, Element } from '../../../common/test/dom.js';
 
 // 바로 다음 구름으로만 가는 봇
 function bot(game, dt = 1 / 60) {
@@ -106,4 +107,37 @@ test('fps가 달라도 같은 자리', () => {
     return game;
   });
   for (const g of ends) assert.ok(Math.hypot(g.x - ends[0].x, g.y - ends[0].y) < 1e-6 && Math.abs(g.time - ends[0].time) < 1e-9);
+});
+
+test('화면: 두 엄지를 번갈아 눌러도 마지막에 누른 쪽으로 간다', async () => {
+  const { getContext } = Element.prototype, drawn = []; // 새의 자리는 translate로만 드러난다 (한 화면에 셋, 가운데가 진짜)
+  Element.prototype.getContext = function (kind) {
+    return new Proxy(getContext.call(this, kind), {
+      get: (o, k) => (k === 'translate' ? (x, y) => { drawn.push(x); o.translate(x, y); } : o[k]),
+      set: (o, k, v) => { o[k] = v; return true; },
+    });
+  };
+  const page = await openPage(new URL('../', import.meta.url));
+  try {
+    const stage = page.$('stage'), at = () => drawn.at(-2);
+    const moved = () => { page.run(0.3); const x = at(); page.run(0.1); return Math.round((at() - x + W * 1.5) % W - W / 2); }; // 방향이 바뀔 틈을 둔다
+    page.press('Enter');
+    assert.equal(moved(), 0);
+    page.point(stage, 'pointerdown', 50, 200, 1);
+    assert.ok(moved() < -20);
+    page.point(stage, 'pointerdown', 350, 200, 2);
+    assert.ok(moved() > 20, '나중에 누른 오른쪽');
+    page.point(stage, 'pointermove', 60, 200, 1);
+    page.point(stage, 'pointerup', 60, 200, 1);
+    assert.ok(moved() > 20, '왼손을 떼도 오른쪽');
+    page.press('Escape');
+    page.press('Escape');
+    assert.equal(moved(), 0, '멈추면 비운다');
+    page.point(stage, 'pointerdown', 350, 200, 3);
+    page.point(stage, 'pointercancel', 350, 200, 3);
+    assert.equal(moved(), 0);
+  } finally {
+    page.close();
+    Element.prototype.getContext = getContext;
+  }
 });

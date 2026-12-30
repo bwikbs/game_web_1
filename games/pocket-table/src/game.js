@@ -102,7 +102,7 @@ function place(game) {
   }
 }
 
-// 겨눔선: 흰 공이 처음 닿는 자리(x, y)와, 공에 닿으면 그 공의 번호와 나아갈 방향
+// 겨눔선: 흰 공이 처음 닿거나 포켓에 빠지는 자리(x, y)와, 공에 닿으면 그 공의 번호와 나아갈 방향
 export function aimLine(game, angle) {
   const { x, y } = game.balls[0], dx = Math.cos(angle), dy = Math.sin(angle);
   let t = Math.min(dx > 0 ? (W - R - x) / dx : dx < 0 ? (R - x) / dx : Infinity, dy > 0 ? (D - R - y) / dy : dy < 0 ? (R - y) / dy : Infinity), ball = 0;
@@ -113,6 +113,12 @@ export function aimLine(game, angle) {
     const at = along - Math.sqrt(4 * R * R - off * off);
     if (at < t) { t = Math.max(0, at); ball = i; }
   });
+  for (const [px, py, r] of POCKETS) {
+    const along = (px - x) * dx + (py - y) * dy, off = (px - x) * dy - (py - y) * dx;
+    if (along <= 0 || Math.abs(off) >= r) continue;
+    const at = along - Math.sqrt(r * r - off * off);
+    if (at < t) { t = Math.max(0, at); ball = 0; }
+  }
   const end = { x: x + dx * t, y: y + dy * t, ball, nx: 0, ny: 0 };
   if (ball) { const b = game.balls[ball], d = Math.hypot(b.x - end.x, b.y - end.y) || 1; end.nx = (b.x - end.x) / d; end.ny = (b.y - end.y) / d; }
   return end;
