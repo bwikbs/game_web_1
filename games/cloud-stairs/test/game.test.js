@@ -120,9 +120,15 @@ test('화면: 두 엄지를 번갈아 눌러도 마지막에 누른 쪽으로 �
   const page = await openPage(new URL('../', import.meta.url));
   try {
     const stage = page.$('stage'), at = () => drawn.at(-2);
-    const moved = () => { page.run(0.3); const x = at(); page.run(0.1); return Math.round((at() - x + W * 1.5) % W - W / 2); }; // 방향이 바뀔 틈을 둔다
+    // 방향이 바뀔 틈을 두고 잰다. 구름은 무작위라 첫 점프가 끝나는 1.07초 뒤에는 떨어질 수 있으니 한 판에 세 번까지만 부른다
+    const moved = () => {
+      page.run(0.25);
+      const x = at();
+      page.run(0.1);
+      assert.ok(!page.menuOpen(), '재는 동안 판이 끝나지 않는다');
+      return Math.round((at() - x + W * 1.5) % W - W / 2);
+    };
     page.press('Enter');
-    assert.equal(moved(), 0);
     page.point(stage, 'pointerdown', 50, 200, 1);
     assert.ok(moved() < -20);
     page.point(stage, 'pointerdown', 350, 200, 2);
@@ -130,6 +136,10 @@ test('화면: 두 엄지를 번갈아 눌러도 마지막에 누른 쪽으로 �
     page.point(stage, 'pointermove', 60, 200, 1);
     page.point(stage, 'pointerup', 60, 200, 1);
     assert.ok(moved() > 20, '왼손을 떼도 오른쪽');
+    page.press('Escape');
+    page.tap(page.$('restart'));
+    assert.equal(moved(), 0, '새 판은 누르지 않은 채 시작한다');
+    page.point(stage, 'pointerdown', 350, 200, 2);
     page.press('Escape');
     page.press('Escape');
     assert.equal(moved(), 0, '멈추면 비운다');
