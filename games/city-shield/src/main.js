@@ -1,7 +1,6 @@
 import { createMenu } from '../../../common/menu.js';
 import { readBest, saveBest } from '../../../common/best.js';
 import { setupCanvas } from '../../../common/canvas.js';
-import { drag } from '../../../common/input.js';
 import { seeded } from '../../../common/random.js';
 import { newGame, update, fire, radius, W, H, GROUND, CITY_X, BASE } from './game.js';
 
@@ -28,7 +27,13 @@ const menu = createMenu({
   key(code, repeat) { if (code === 'Space' && !repeat) fire(game, aim.x, aim.y); },
 });
 function point(x, y) { aim = { x: Math.max(0, Math.min(W, x)), y: Math.max(0, Math.min(GROUND - 40, y)) }; }
-drag(canvas, menu, { down(p) { point(p.x, p.y); fire(game, aim.x, aim.y); } }, [W, H]);
+// drag는 첫 손가락만 따른다. 두 엄지로 번갈아 눌러도 모두 쏘게 직접 듣는다
+canvas.addEventListener('pointerdown', (e) => {
+  if (!menu.playing || e.button !== 0) return;
+  const r = canvas.getBoundingClientRect();
+  point((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H);
+  fire(game, aim.x, aim.y);
+});
 
 function steer(dt) {
   const { keys } = menu, on = (a, b) => keys.has(a) || keys.has(b);
