@@ -25,7 +25,7 @@ for (const name of folders.filter((f) => !OLD.includes(f))) {
     assert.ok(html.includes('<link rel="stylesheet" href="../../common/game.css">'));
     assert.ok(html.includes('<a href="../../">← 게임 목록</a>'));
     assert.match(html, /<main id="game" inert>/);
-    assert.match(html, /<button id="start" type="button" disabled>/);
+    assert.match(html, /<button id="start" type="button" disabled aria-describedby="title message">/);
     assert.match(html, /<button id="restart" type="button" hidden>/);
     assert.match(html, /<button id="pause" type="button" hidden>/);
     for (const id of ['bar', 'hud', 'overlay', 'menu', 'title', 'message']) assert.equal(html.split(`id="${id}"`).length, 2, id);

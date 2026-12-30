@@ -71,6 +71,13 @@ wrap('누르고 있던 키는 멈추면 풀린다. 브라우저 단축키와 메
   assert.equal(p.menu.keys.size, 0);
 });
 
+wrap('Meta를 떼면 누르고 있던 키를 모두 푼다 (macOS는 그동안 뗀 키의 keyup을 주지 않는다)', (p) => {
+  p.begin();
+  p.down('ArrowLeft');
+  p.fire(p.document.body, 'keyup', { code: 'MetaLeft', key: 'Meta' });
+  assert.equal(p.menu.keys.size, 0);
+});
+
 wrap('진행 중의 방향키·Space만 스크롤을 막는다', (p) => {
   const sent = (code) => p.fire(p.document.body, 'keydown', { code }).defaultPrevented;
   assert.ok(!sent('ArrowDown'));
@@ -80,7 +87,6 @@ wrap('진행 중의 방향키·Space만 스크롤을 막는다', (p) => {
 
 wrap('끝난 직후의 누름과, 끝나기 전부터 누르던 키·손가락은 다시 시작하지 않는다', (p) => {
   p.begin();
-  p.document.body.focus();
   p.down('Space');
   p.menu.end('끝', '점수 5');
   p.down('Space', { repeat: true });

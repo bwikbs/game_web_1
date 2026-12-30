@@ -15,7 +15,7 @@ const FULL = 1 << 18; // 외워 두는 자리의 수
 export function search(rules, s, { ms = 1000, depth: most = 40, now = () => performance.now() } = {}) {
   const end = now() + ms, table = new Map(), killers = [], stop = new Error('시간이 다 됐다');
   let nodes = 0, best = { move: 0, score: 0, depth: 0 };
-  const tick = () => { if ((++nodes & 1023) === 0 && now() > end) throw stop; };
+  const tick = () => { if ((++nodes & 1023) === 0 && best.move && now() > end) throw stop; }; // 첫 수를 얻기 전에는 멈추지 않는다
   let unwind = 0; // 시간이 다 돼 빠져나올 때 되돌릴 수
 
   function sorted(list, first, ply) {

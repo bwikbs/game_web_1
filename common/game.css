@@ -8,7 +8,7 @@ button:hover { border-color: #fff; }
 button:disabled { opacity: 0.45; cursor: default; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-#game { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; }
+#game { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; touch-action: none; }
 #bar { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; max-width: 900px; min-height: 40px; }
 #hud { font-size: 16px; line-height: 1.35; word-break: keep-all; font-variant-numeric: tabular-nums; }
 #pause { flex: none; min-height: 40px; padding: 4px 14px; }

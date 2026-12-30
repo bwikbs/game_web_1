@@ -29,6 +29,7 @@ export function createMenu({ start, pause = () => '', resume = () => {}, key = (
   function play(callback) {
     state = 'playing';
     session++;
+    document.activeElement?.blur(); // 감춘 시작 버튼에 초점이 남으면 Space가 게임에 오지 않는다
     overlay.hidden = true;
     game.inert = false;
     pauseButton.hidden = false;
@@ -80,7 +81,10 @@ export function createMenu({ start, pause = () => '', resume = () => {}, key = (
     if (action || e.code.startsWith('Arrow')) e.preventDefault(); // 스크롤 막기
     press(e.code, e.repeat);
   });
-  window.addEventListener('keyup', (e) => keys.delete(e.code));
+  window.addEventListener('keyup', (e) => {
+    keys.delete(e.code);
+    if (e.key === 'Meta') keys.clear(); // macOS는 Meta를 누른 동안 뗀 키의 keyup을 주지 않는다
+  });
 
   // 화면 버튼 <button data-key="ArrowLeft">은 그 키를 누르고 있는 것과 같다
   game.addEventListener('pointerdown', (e) => {
