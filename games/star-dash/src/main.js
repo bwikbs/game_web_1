@@ -152,9 +152,10 @@ function draw() {
   // 배보다 조금 덜 따라가야 움직임이 느껴지고, 위에서 봐야 배가 앞을 가리지 않는다
   camera.position.set(game.x * 0.7, game.y * 0.7 + 2.5, CAMERA_Z);
   const boom = game.over && !still ? sinceCrash : -1;
-  const shake = boom < 0 ? 0 : 0.3 * Math.max(0, 1 - boom / 0.5) ** 2;
-  camera.position.x += shake * Math.sin(boom * 70);
-  camera.position.y += shake * Math.sin(boom * 57 + 1);
+  // 더 빠르거나 세면 바위 무늬가 1초에 3번 넘게 깜박이는 곳이 많아진다 (광과민)
+  const shake = boom < 0 ? 0 : 0.2 * Math.max(0, 1 - boom / 0.5) ** 2;
+  camera.position.x += shake * Math.sin(boom * 25);
+  camera.position.y += shake * Math.sin(boom * 20 + 1);
   ship.visible = boom < 0;
   effects.explode(boom);
   effects.explosion.position.copy(ship.position);
@@ -174,7 +175,7 @@ function draw() {
   aim.position.set(game.x, game.y, next + 1.7);
   dustMaterial.opacity = 0.45 + 0.55 * fast;
   dust.forEach((points, i) => { points.position.z = (still ? 0 : game.distance % DUST) - DUST * i; });
-  hud.textContent = `점수 ${score(game)} · 별 ${game.stars} · 최고 ${Math.max(best, score(game))}`;
+  hud.textContent = `점수 ${score(game)} · 별 ${game.stars} · 최고 ${Math.max(best, score(game))}${isMuted() ? ' · 소리 끔' : ''}`;
   renderer.render(scene, camera);
 }
 

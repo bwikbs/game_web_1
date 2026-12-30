@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { Box3 } from 'three';
 import { DEPTH, LANE, CAMERA_Z, cellX, cellY } from '../src/game.js';
@@ -42,10 +43,20 @@ class FakeAudioContext {
   createBuffer() { return { getChannelData: () => new Float32Array(20) }; }
   node = () => {
     this.nodes++;
-    const param = () => ({ value: 0, target: 0, setValueAtTime(v) { this.target = v; }, setTargetAtTime(v) { this.target = v; }, cancelScheduledValues() {} });
+    const param = () => ({
+      value: 0, target: 0, peak: 0, cancelScheduledValues() {},
+      setValueAtTime(v) { this.target = v; this.peak = Math.max(this.peak, v); },
+      setTargetAtTime(v) { this.setValueAtTime(v); },
+    });
     return { gain: param(), frequency: param(), connect(to) { this.to = to; return to; }, start() {} };
   };
-  createGain() { const node = this.node(); this.master ??= node; return node; }
+  voices = []; // 소리마다의 음량
+  createGain() {
+    const node = this.node();
+    if (this.master) this.voices.push(node.gain);
+    this.master ??= node;
+    return node;
+  }
   createBiquadFilter = this.node;
   createOscillator = this.node;
   createBufferSource = this.node;
@@ -55,12 +66,14 @@ const element = () => Object.assign(new EventTarget(), {
   textContent: '', hidden: false, focus() { document.activeElement = this; }, setPointerCapture() {},
 });
 
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
 // 페이지를 새로 연다
 let opened = 0;
 async function open({ webgl = true, store = new Map(), size, calm = false, hidden = false, audio, firstFrame = 0 } = {}) {
   globalThis.AudioContext = audio; // 없으면 소리를 못 내는 환경
   const els = {};
-  const $ = (id) => (els[id] ??= element());
+  const $ = (id) => (els[id] ??= Object.assign(element(), { hidden: new RegExp(`id="${id}"[^>]* hidden`).test(html) }));
   let frame, now = 0;
   globalThis.window = Object.assign(new EventTarget(), {
     innerWidth: 800, innerHeight: 600, devicePixelRatio: 1, matchMedia: () => ({ matches: calm }), ...size,
@@ -86,7 +99,13 @@ async function open({ webgl = true, store = new Map(), size, calm = false, hidde
     fire: (target, type, props) => target.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props)),
     key: (code, type = 'keydown', props) => page.fire(window, type, { code, ...props }),
     pointer: (type, clientX, pointerId = 1, clientY = 0) => page.fire(page.canvas, type, { pointerId, clientX, clientY, button: 0 }),
-    click: (id) => page.fire($(id), 'click'),
+    // 메뉴 안의 버튼은 실제처럼 overlay의 가로채기가 먼저 듣고, 거기서 전파를 막으면 버튼에 오지 않는다. detail 0은 키보드
+    click(id, detail = 0) {
+      let stopped = false;
+      const props = { detail, stopPropagation() { stopped = true; } };
+      if (['start', 'mute'].includes(id)) page.fire($('overlay'), 'click', props);
+      return !stopped && page.fire($(id), 'click', props);
+    },
     run(seconds, fps = 60) { for (let i = 0; i < seconds * fps; i++) frame(now += 1000 / fps); },
     x: () => { page.run(1 / 60); return page.camera.position.x; }, // 카메라는 배를 따라간다
     get game() { return globalThis.lastGame; },
@@ -97,7 +116,16 @@ async function open({ webgl = true, store = new Map(), size, calm = false, hidde
       assert.ok(page.game.over);
       assert.equal(page.score(), score);
     },
-    // 화면에 보이는 폭발의 불꽃과 배
+    shipVisible: () => page.scene.children.find((o) => o.isGroup).visible, // 배가 맨 먼저 놓인다
+    twinkling: () => page.scene.children.some((o) => o.isPoints && o.material.sizeAttenuation && o.visible),
+    collect() { // 바로 별을 모은다
+      Object.assign(page.game, { x: 0, y: 0 });
+      Object.assign(page.game.rows[0], { z: 0, blocks: [], star: 4 });
+      const { stars } = page.game;
+      page.run(1 / 60);
+      assert.equal(page.game.stars, stars + 1);
+    },
+    // 화면에 보이는 폭발의 불꽃
     exploding: () => page.scene.children.some((o) => o.isGroup && o.visible && o.children.some((c) => c.isSprite)),
     playing: () => $('overlay').hidden,
     score: () => Number($('hud').textContent.match(/\d+/)[0]),
@@ -461,24 +489,28 @@ test('부딪히면 배 대신 폭발이 보이고, 메뉴가 나타나기 전에
   ]) {
     p.click('start');
     p.run(0.1);
-    assert.ok(!p.exploding());
+    assert.ok(!p.exploding() && p.shipVisible());
     p.crash(100);
     assert.equal(p.$('overlay').className, 'late');
     assert.equal(document.activeElement, p.$('start'));
     p.run(0.2);
-    assert.ok(p.exploding());
+    assert.ok(p.exploding() && !p.shipVisible());
     assert.ok(p.camera.position.x !== p.game.x * 0.7, '흔들린다');
     p.run(0.4);
     assert.equal(p.camera.position.x, p.game.x * 0.7, '흔들림은 0.5초면 멎는다');
     restart();
     assert.ok(p.playing());
     p.run(1 / 60);
-    assert.ok(!p.exploding());
+    assert.ok(!p.exploding() && p.shipVisible());
     assert.equal(p.camera.position.x, p.game.x * 0.7);
     p.key('KeyP');
     assert.equal(p.$('overlay').className, '', '일시정지 메뉴는 늦추지 않는다');
     p.click('start');
   }
+  p.crash(100);
+  p.click('mute'); // 보이지 않는 버튼은 눌리지 않고 새 판만 시작된다
+  assert.ok(p.playing());
+  assert.match(p.$('mute').textContent, /켜짐/);
   p.crash(100);
   p.fire(p.$('overlay'), 'animationstart'); // 메뉴가 나타났다
   assert.ok(p.fire(p.$('overlay'), 'click'));
@@ -498,8 +530,7 @@ test('부딪히기 전이나 직후 0.3초에 시작된 누름으로는 다시 �
   for (const calm of [false, true]) for (const id of ['overlay', 'start']) {
     const p = await open({ calm });
     const down = () => p.fire(window, 'pointerdown');
-    // 실제 화면처럼 버튼을 누르면 overlay의 가로채기가 먼저 듣는다
-    const up = (detail = 1) => p.fire(p.$('overlay'), 'click', { detail }) && id === 'start' && p.click('start');
+    const up = (detail = 1) => p.click(id, detail);
     const crash = () => { p.run(0.1); p.crash(100); };
     p.click('start');
     p.run(0.1);
@@ -546,8 +577,60 @@ test('동작 줄이기에서는 폭발과 흔들림이 없고 메뉴가 바로 �
   p.crash(100);
   assert.equal(p.$('overlay').className, '');
   p.run(0.1);
-  assert.ok(!p.exploding());
+  assert.ok(!p.exploding() && p.shipVisible());
   assert.equal(p.camera.position.x, p.game.x * 0.7);
+});
+
+test('충돌의 흔들림은 바위 무늬가 깜박이지 않게 약하고 느리다', async () => {
+  const p = await open();
+  p.click('start');
+  p.run(0.1);
+  p.crash(100);
+  const path = [];
+  for (let i = 0; i < 30; i++) {
+    path.push([p.camera.position.x - p.game.x * 0.7, p.camera.position.y - p.game.y * 0.7 - 2.5]);
+    p.run(1 / 60);
+  }
+  for (const axis of [0, 1]) {
+    const at = path.map((offset) => offset[axis]);
+    const reach = Math.max(...at.map(Math.abs));
+    assert.ok(reach > 0.05 && reach <= 0.2, `세기 ${reach}`);
+    const turns = at.filter((v, i) => i > 0 && i < 29 && (v - at[i - 1]) * (at[i + 1] - v) < 0).length;
+    assert.ok(turns <= 5, `방향을 ${turns}번 바꾼다`);
+  }
+});
+
+test('별을 모으면 잠깐 반짝이고, 동작 줄이기에서는 반짝이지 않는다', async () => {
+  for (const calm of [false, true]) {
+    const p = await open({ calm });
+    p.click('start');
+    p.run(0.1);
+    assert.ok(!p.twinkling());
+    p.collect();
+    assert.equal(p.twinkling(), !calm);
+    p.run(0.5);
+    assert.ok(!p.twinkling());
+  }
+});
+
+test('나는 동안 엔진과 바람, 별을 모으면 별, 부딪히면 폭발 소리가 나고 엔진과 바람은 그친다', async () => {
+  const p = await open({ audio: FakeAudioContext });
+  // 앞서 부른 뒤로 한 번이라도 커진 소리들
+  const heard = () => p.audio.voices.filter((gain) => { const { peak } = gain; gain.peak = 0; return peak > 0; });
+  p.click('start');
+  p.run(0.1);
+  const flying = heard();
+  assert.equal(flying.length, 2);
+  p.collect();
+  const star = heard().filter((gain) => !flying.includes(gain));
+  assert.equal(star.length, 1);
+  p.crash(100);
+  const blast = heard().filter((gain) => !flying.includes(gain));
+  assert.equal(blast.length, 2);
+  assert.ok(!blast.includes(star[0]));
+  for (const gain of flying) assert.equal(gain.target, 0);
+  p.run(0.5);
+  assert.deepEqual(heard(), [], '메뉴에서는 새 소리가 나지 않는다');
 });
 
 test('소리는 시작할 때 켜지고, 멈추거나 창을 떠나거나 폭발이 끝나면 꺼지며, 되풀이해도 노드가 늘지 않는다', async () => {
@@ -586,10 +669,16 @@ test('소리 끄기는 저장되고, 저장소가 막혀도 바뀐다', async ()
   const store = new Map();
   const p = await open({ audio: FakeAudioContext, store });
   const volume = () => p.audio.master.gain.target;
+  assert.ok(!p.$('mute').hidden);
   p.click('start');
+  p.run(0.1);
   assert.ok(volume() > 0);
+  assert.doesNotMatch(p.$('hud').textContent, /소리/);
   p.key('KeyM');
   p.key('KeyM', 'keydown', { repeat: true });
+  p.run(0.1);
+  assert.ok(p.playing());
+  assert.match(p.$('hud').textContent, / · 소리 끔$/);
   assert.equal(volume(), 0);
   assert.match(p.$('mute').textContent, /꺼짐/);
   assert.deepEqual([...store], [[MUTE, '1']]);
@@ -617,10 +706,7 @@ test('소리를 만들 수 없어도 끝까지 할 수 있다', async () => {
     const p = await open({ audio });
     p.click('start');
     p.run(0.1);
-    p.game.rows[0] = Object.assign(p.game.rows[0], { z: 0, blocks: [], star: 4 });
-    Object.assign(p.game, { x: 0, y: 0 });
-    p.run(0.1);
-    assert.equal(p.game.stars, 1);
+    p.collect();
     p.key('KeyM');
     p.key('KeyP');
     p.key('KeyP');
