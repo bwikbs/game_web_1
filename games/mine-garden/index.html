@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>지뢰 꽃밭</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    html:root { /* 빌드는 game.css를 이 뒤에 놓으므로 더 구체적으로 적는다 */
+      --bg: #1f3a2c; --panel: #2f5a42; --accent: #ffd45e; }
+    #board { --ratio: 1; --n: 9; display: grid; grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); container-type: size; border-radius: 8px; overflow: hidden; }
+    #board.veiled { visibility: hidden; }
+    .cell { position: relative; overflow: hidden; border: 0; border-radius: 0; padding: 0; background: linear-gradient(145deg, #8fd16f, #5fae4b); box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -2px 0 rgba(20,60,20,0.35); color: #222; font-size: calc(55cqh / var(--n)); font-weight: 700; line-height: 1; }
+    .cell.alt { background: linear-gradient(145deg, #a2de82, #6fbd59); }
+    .cell.open { background: #ead9b8; box-shadow: inset 0 0 0 0.5px rgba(110,80,40,0.5); }
+    .cell.open.alt { background: #f1e3c6; }
+    .cell.open.hit { background: #ff6b5e; }
+    .cell.cursor { outline: 3px solid #14306e; outline-offset: -3px; z-index: 1; }
+    .n1 { color: #1c5fb8; } .n2 { color: #2b7d32; } .n3 { color: #c62828; } .n4 { color: #5e2b97; }
+    .n5 { color: #8a3b12; } .n6 { color: #00707a; } .n7 { color: #222; } .n8 { color: #666; }
+    /* 작은 꽃: 가운데 하나와 꽃잎 넷 */
+    .flower::after { content: ''; position: absolute; inset: 30%; background:
+      radial-gradient(circle closest-side at 50% 50%, #f2b632 34%, transparent 36%),
+      radial-gradient(circle closest-side at 50% 25%, #f7a8c4 90%, transparent),
+      radial-gradient(circle closest-side at 50% 75%, #f7a8c4 90%, transparent),
+      radial-gradient(circle closest-side at 25% 50%, #f7a8c4 90%, transparent),
+      radial-gradient(circle closest-side at 75% 50%, #f7a8c4 90%, transparent); }
+    .wrong::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; color: #b00000; font-size: calc(85cqh / var(--n)); }
+    #flag[aria-pressed="true"] { background: var(--accent); color: #1a1a1a; font-weight: 700; }
+    /* 눕힌 휴대폰: 글과 버튼을 양옆에 두어 판이 높이를 다 쓴다 */
+    @media (orientation: landscape) and (max-height: 480px) {
+      main#game { flex-direction: row; }
+      div#bar { flex: none; flex-direction: column; justify-content: center; width: 110px; text-align: center; }
+      div#stage { min-width: 0; height: 100%; }
+      div.pad { flex: none; width: 110px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"><div id="board" class="fit" role="group" aria-label="꽃밭"></div></div>
+    <div class="pad"><button id="flag" type="button" aria-pressed="false">🚩 깃발 꽂기</button></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">지뢰 꽃밭</h1>
+      <p id="message" role="status">지뢰가 없는 칸을 모두 여세요. 숫자는 둘레 여덟 칸의 지뢰 수입니다.</p>
+      <fieldset class="levels" aria-label="난이도">
+        <label><input type="radio" name="level" value="small" checked>9×9 · 지뢰 10</label>
+        <label><input type="radio" name="level" value="big">16×16 · 지뢰 40</label>
+      </fieldset>
+      <p class="help">누르거나 방향키와 Enter·Space로 열기<br>
+        길게 누르기·우클릭·F, 또는 깃발 버튼을 켜고 눌러 깃발<br>
+        칸이 작은 화면에서는 한 번 눌러 고르고 다시 눌러 엽니다.<br>
+        첫 칸은 안전하지만, 운에 맡겨야 하는 자리가 나올 수 있습니다.<br>Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

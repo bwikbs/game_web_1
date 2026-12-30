@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>그림 논리</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    html:root { /* 빌드는 game.css를 이 뒤에 놓으므로 더 구체적으로 적는다 */
+      --bg: #22303c; --panel: #35505f; --accent: #ffb64d; }
+    /* --n 칸 수, --lead 단서가 차지하는 칸 수, --u 한 칸의 크기. 포인터 계산이 이 비율을 쓰므로 틈과 테두리를 두지 않는다 */
+    #board { --ratio: 1; --n: 5; --lead: 2.2; --track: 2.2fr; display: grid; grid-template: minmax(0, var(--track)) repeat(var(--n), minmax(0, 1fr)) / minmax(0, var(--track)) repeat(var(--n), minmax(0, 1fr)); container-type: size; }
+    #board > * { --u: calc(100cqh / (var(--n) + var(--lead))); }
+    #board.veiled { visibility: hidden; }
+    .clue { display: flex; justify-content: flex-end; align-items: center; gap: calc(var(--u) * 0.16); padding: calc(var(--u) * 0.12); border-radius: 6px; font-size: calc(var(--u) * 0.52); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .clue.column { flex-direction: column; gap: 0; }
+    .clue.here { background: var(--panel); color: var(--accent); }
+    .clue.done { color: #9fb0bc; text-decoration: line-through; }
+    .cell { position: relative; border: 0 solid #22303c; border-radius: 0; padding: 0; background: #f4efe4; box-shadow: inset 0 0 0 0.5px #9c9484; color: #8a6038; font-size: calc(var(--u) * 0.62); font-weight: 700; line-height: 1; }
+    .cell:hover { border-color: #22303c; }
+    .cell.left { border-left-width: 3px; }
+    .cell.top { border-top-width: 3px; }
+    .cell.on::before { content: ''; position: absolute; inset: 5%; border-radius: 14%; background: #2f4858; transition: background-color 0.3s var(--delay); }
+    .won .cell.on::before { background-color: var(--color); }
+    .cell.cursor { outline: 3px solid #d9480f; outline-offset: -3px; z-index: 1; }
+    #tool[aria-pressed="true"] { background: var(--accent); color: #1a1a1a; font-weight: 700; }
+    @media (prefers-reduced-motion: reduce) { .cell.on::before { transition: none; } }
+    /* 눕힌 휴대폰: 글과 버튼을 양옆에 두어 판이 높이를 다 쓴다 */
+    @media (orientation: landscape) and (max-height: 480px) {
+      main#game { flex-direction: row; }
+      div#bar { flex: none; flex-direction: column; justify-content: center; width: 110px; text-align: center; }
+      div#stage { min-width: 0; height: 100%; }
+      div.pad { flex: none; width: 110px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"><div id="board" class="fit" role="group" aria-label="그림판"></div></div>
+    <div class="pad"><button id="tool" type="button" aria-pressed="false">지금: 칠하기</button></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">그림 논리</h1>
+      <p id="message" role="status">숫자는 그 줄에 이어서 칠할 칸의 수입니다. 단서에 맞게 모두 칠하세요.</p>
+      <fieldset class="levels" aria-label="크기">
+        <label><input type="radio" name="level" value="5" checked>5×5</label>
+        <label><input type="radio" name="level" value="10">10×10</label>
+      </fieldset>
+      <p class="help">2 1이면 두 칸을 이어 칠하고, 한 칸 이상 띄운 뒤 한 칸을 칠합니다.<br>
+        누르거나 끌어서 칠하고, 다시 누르면 지웁니다. 아래 버튼을 누르면 X 표시로 바뀝니다.<br>
+        방향키로 옮기고 Enter·Space 칠하기, X 키로 X 표시<br>
+        X는 비울 칸을 적어 두는 표시이며, 모든 판은 찍지 않고 풀 수 있습니다.<br>Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

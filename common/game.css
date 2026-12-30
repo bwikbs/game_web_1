@@ -1,4 +1,6 @@
 /* 새 게임 20종이 함께 쓰는 틀. 게임마다 --bg, --accent를 바꾼다 */
+/* 빌드가 이 파일을 게임의 <style> 뒤에 놓으므로 레이어에 넣어 게임이 늘 이기게 한다. 게임의 button {}은 #start도 이긴다 */
+@layer common {
 :root { --bg: #14202e; --panel: #22344a; --accent: #ffcf5c; color-scheme: dark; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -34,3 +36,4 @@ canvas.full ~ #bar #hud { padding: 6px 12px; border-radius: 8px; background: rgb
 .levels input { accent-color: var(--accent); }
 #menu a { color: #fff; }
 #menu select { min-height: 40px; padding: 4px 8px; border-radius: 8px; background: var(--panel); color: #fff; font: inherit; }
+}

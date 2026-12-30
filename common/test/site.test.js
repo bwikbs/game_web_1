@@ -16,6 +16,10 @@ test('허브의 링크와 게임 폴더가 하나씩 짝을 이룬다', () => {
   assert.equal((read('index.html').match(/<a /g) ?? []).length, links.length, '모양이 다른 링크가 없다');
 });
 
+test('game.css는 통째로 레이어 안에 있다. 빌드가 게임의 <style> 뒤에 놓아도 게임이 이긴다', () => {
+  assert.match(read('common/game.css').replace(/\/\*[\s\S]*?\*\//g, '').trim(), /^@layer common \{(?:[^{}]*\{[^{}]*\})*\s*\}$/);
+});
+
 for (const name of folders.filter((f) => !OLD.includes(f))) {
   test(`${name}: 파일과 메뉴의 모양`, () => {
     const html = read(`games/${name}/index.html`);
