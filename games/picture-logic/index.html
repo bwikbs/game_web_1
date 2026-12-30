@@ -7,7 +7,8 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../../common/game.css">
   <style>
-    :root { --bg: #22303c; --panel: #35505f; --accent: #ffb64d; }
+    html:root { /* 빌드는 game.css를 이 뒤에 놓으므로 더 구체적으로 적는다 */
+      --bg: #22303c; --panel: #35505f; --accent: #ffb64d; }
     /* --n 칸 수, --lead 단서가 차지하는 칸 수, --u 한 칸의 크기. 포인터 계산이 이 비율을 쓰므로 틈과 테두리를 두지 않는다 */
     #board { --ratio: 1; --n: 5; --lead: 2.2; --track: 2.2fr; display: grid; grid-template: minmax(0, var(--track)) repeat(var(--n), minmax(0, 1fr)) / minmax(0, var(--track)) repeat(var(--n), minmax(0, 1fr)); container-type: size; }
     #board > * { --u: calc(100cqh / (var(--n) + var(--lead))); }
@@ -25,6 +26,13 @@
     .cell.cursor { outline: 3px solid #d9480f; outline-offset: -3px; z-index: 1; }
     #tool[aria-pressed="true"] { background: var(--accent); color: #1a1a1a; font-weight: 700; }
     @media (prefers-reduced-motion: reduce) { .cell.on::before { transition: none; } }
+    /* 눕힌 휴대폰: 글과 버튼을 양옆에 두어 판이 높이를 다 쓴다 */
+    @media (orientation: landscape) and (max-height: 480px) {
+      main#game { flex-direction: row; }
+      div#bar { flex: none; flex-direction: column; justify-content: center; width: 110px; text-align: center; }
+      div#stage { min-width: 0; height: 100%; }
+      div.pad { flex: none; width: 110px; }
+    }
   </style>
 </head>
 <body>

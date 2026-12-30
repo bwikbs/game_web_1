@@ -7,7 +7,8 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../../common/game.css">
   <style>
-    :root { --bg: #3a2f2a; --panel: #6b5548; --accent: #ffcf6b; }
+    html:root { /* 빌드는 game.css를 이 뒤에 놓으므로 더 구체적으로 적는다 */
+      --bg: #3a2f2a; --panel: #6b5548; --accent: #ffcf6b; }
     #board { --ratio: 1; position: relative; display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); container-type: size; border-radius: 12px; background: #8d7565; }
     .hole { margin: 5%; border-radius: 8px; background: #a58e7d; }
     .tile { position: absolute; left: 0; top: 0; z-index: 1; width: 25%; height: 25%; transition: transform 0.12s ease-out; }

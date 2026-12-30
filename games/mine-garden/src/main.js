@@ -11,6 +11,7 @@ const seconds = (n) => `${(n / 10).toFixed(1)}초`;
 let game, cells = [], cursor = 0, flagging = false;
 let best = 0, before = 0; // 지금의 최고 기록, 이 판을 시작할 때의 최고 기록
 let ended = 0;            // 끝난 판을 보여 준 시간
+let pressed = null;         // 누른 자리. 여기서 멀어지면 길게 누르기가 아니다
 let hold = 0, held = false; // held: 길게 누르기나 우클릭으로 이미 깃발을 꽂아, 뒤따르는 click을 버린다
 
 // ── 판 ──
@@ -23,8 +24,10 @@ function build() {
     button.addEventListener('pointerdown', (e) => {
       clearTimeout(hold);
       held = false;
+      pressed = e;
       if (e.button === 0) hold = setTimeout(() => { held = true; flag(i); }, HOLD);
     });
+    button.addEventListener('pointermove', (e) => { if (pressed && Math.hypot(e.clientX - pressed.clientX, e.clientY - pressed.clientY) > 10) clearTimeout(hold); });
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(type, () => clearTimeout(hold));
     button.addEventListener('contextmenu', () => { // 터치로 길게 눌러도 온다
       clearTimeout(hold);

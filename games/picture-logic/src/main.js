@@ -132,7 +132,10 @@ drag(board, menu, {
   },
   move(p) {
     if (!stroke) return;
-    const at = toCells(p), n = Math.ceil(Math.max(Math.abs(at.x - stroke.x), Math.abs(at.y - stroke.y)) * 4);
+    const at = toCells(p);
+    if (!stroke.moving && Math.hypot(at.x - stroke.x, at.y - stroke.y) <= 0.5) return; // 누를 때의 손떨림
+    stroke.moving = true;
+    const n = Math.ceil(Math.max(Math.abs(at.x - stroke.x), Math.abs(at.y - stroke.y)) * 4);
     for (let k = 1; k <= n; k++) { // 빠르게 끌어도 사이의 칸이 빠지지 않게
       const i = cellAt({ x: stroke.x + (at.x - stroke.x) * k / n, y: stroke.y + (at.y - stroke.y) * k / n });
       if (i < 0) continue;

@@ -7,14 +7,15 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../../common/game.css">
   <style>
-    :root { --bg: #1f3a2c; --panel: #2f5a42; --accent: #ffd45e; }
+    html:root { /* 빌드는 game.css를 이 뒤에 놓으므로 더 구체적으로 적는다 */
+      --bg: #1f3a2c; --panel: #2f5a42; --accent: #ffd45e; }
     #board { --ratio: 1; --n: 9; display: grid; grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); container-type: size; border-radius: 8px; overflow: hidden; }
     #board.veiled { visibility: hidden; }
     .cell { position: relative; overflow: hidden; border: 0; border-radius: 0; padding: 0; background: linear-gradient(145deg, #8fd16f, #5fae4b); box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -2px 0 rgba(20,60,20,0.35); color: #222; font-size: calc(55cqh / var(--n)); font-weight: 700; line-height: 1; }
     .cell.alt { background: linear-gradient(145deg, #a2de82, #6fbd59); }
     .cell.open { background: #ead9b8; box-shadow: inset 0 0 0 0.5px rgba(110,80,40,0.5); }
     .cell.open.alt { background: #f1e3c6; }
-    .cell.hit { background: #ff6b5e; }
+    .cell.open.hit { background: #ff6b5e; }
     .cell.cursor { outline: 3px solid #14306e; outline-offset: -3px; z-index: 1; }
     .n1 { color: #1c5fb8; } .n2 { color: #2b7d32; } .n3 { color: #c62828; } .n4 { color: #5e2b97; }
     .n5 { color: #8a3b12; } .n6 { color: #00707a; } .n7 { color: #222; } .n8 { color: #666; }
@@ -27,6 +28,13 @@
       radial-gradient(circle closest-side at 75% 50%, #f7a8c4 90%, transparent); }
     .wrong::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; color: #b00000; font-size: calc(85cqh / var(--n)); }
     #flag[aria-pressed="true"] { background: var(--accent); color: #1a1a1a; font-weight: 700; }
+    /* 눕힌 휴대폰: 글과 버튼을 양옆에 두어 판이 높이를 다 쓴다 */
+    @media (orientation: landscape) and (max-height: 480px) {
+      main#game { flex-direction: row; }
+      div#bar { flex: none; flex-direction: column; justify-content: center; width: 110px; text-align: center; }
+      div#stage { min-width: 0; height: 100%; }
+      div.pad { flex: none; width: 110px; }
+    }
   </style>
 </head>
 <body>

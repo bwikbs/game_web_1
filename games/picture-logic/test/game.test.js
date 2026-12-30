@@ -97,6 +97,15 @@ test('화면: 누르기, 끌기, X, 키보드로 칠하고 다 풀면 끝난다'
     assert.equal(look()[2], 1, 'X를 누르면 칠한다');
     drag(board, [spot(2, 0), spot(2, 0)]);
 
+    const edge = spot(0.45, 0); // 칸의 오른쪽 끝
+    drag(board, [edge, spot(0.9, 0)]);
+    assert.deepEqual(look().slice(0, 2), [1, 0], '반 칸 안의 떨림은 옆 칸을 칠하지 않는다');
+    drag(board, [edge, spot(0.9, 0)]);
+    drag(board, [edge, spot(1, 0)]);
+    assert.deepEqual(look().slice(0, 2), [1, 1]);
+    drag(board, [edge, spot(1, 0)]);
+    assert.deepEqual(look().slice(0, 2), [0, 0]);
+
     tap(cells()[0], ...spot(0, 0));
     assert.equal(look()[0], 1, '뒤따르는 click이 다시 지우지 않는다');
     tap(cells()[0], ...spot(0, 0));

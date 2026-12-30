@@ -125,3 +125,29 @@ test('화면: 길게 누르기와 우클릭은 깃발 하나만 꽂고, 다음 �
     page.close();
   }
 });
+
+test('화면: 누른 채 움직이면 깃발을 꽂지 않고, 작은 칸은 두 번 눌러야 열린다', async () => {
+  const page = await openPage(new URL('../', import.meta.url));
+  try {
+    const { $, run, tap, point } = page;
+    tap($('start'));
+    const cells = $('board').children, isOpen = (c) => c.classList.contains('open');
+    for (const [x, want] of [[211, ''], [209, '🚩']]) {
+      point(cells[0], 'pointerdown', 200, 200);
+      point(cells[0], 'pointermove', x, 200);
+      run(0.5);
+      point(cells[0], 'pointerup', x, 200);
+      assert.equal(cells[0].textContent, want);
+    }
+    for (const c of cells) c.getBoundingClientRect = () => ({ left: 0, top: 0, width: 21, height: 21 });
+    tap(cells[80]);
+    assert.ok(!isOpen(cells[80]) && cells[80].classList.contains('cursor'));
+    tap(cells[80]);
+    assert.ok(isOpen(cells[80]));
+    const closed = cells.find((c) => !isOpen(c) && !c.textContent);
+    closed.click(); // 키보드는 바로 연다
+    assert.ok(isOpen(closed));
+  } finally {
+    page.close();
+  }
+});
