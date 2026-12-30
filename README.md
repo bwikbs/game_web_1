@@ -89,6 +89,7 @@ npm run server  # ws://localhost:8081 릴레이 서버
 | 방향키 / W A S D | 상하좌우 이동 |
 | 마우스·터치로 끌기 | 끈 만큼 이동 |
 | ESC / P / 일시정지 버튼 | 일시정지 (창을 바꾸면 자동) |
+| M / 메뉴의 소리 버튼 | 소리 켜기·끄기 (브라우저에 저장) |
 
 ### 구조
 
@@ -98,4 +99,6 @@ npm run server  # ws://localhost:8081 릴레이 서버
 - `src/best.js` — localStorage 최고 점수
 - `src/textures.js` — 바위·금속판·성운·행성 텍스처 생성
 - `src/models.js` — 소행성과 우주선 모형 생성
+- `src/effects.js` — 폭발과 별을 모을 때의 반짝임
+- `src/audio.js` — Web Audio로 합성하는 소리와 음소거
 - `src/main.js` — 화면, 입력, 메뉴

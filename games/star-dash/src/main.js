@@ -1,16 +1,18 @@
 import * as THREE from 'three';
-import { newGame, update, score, follow, clamp, viewFov, cellX, cellY, LANE, DEPTH, ROWS, CAMERA_Z } from './game.js';
+import { newGame, update, score, follow, clamp, viewFov, cellX, cellY, LANE, DEPTH, ROWS, CAMERA_Z, SPEED_MIN, SPEED_MAX, speed } from './game.js';
 import { readBest, saveBest } from './best.js';
 import { rockTextures, nebulaTexture, planetTexture, glowTexture, reflectionTexture, PLANET_EDGE } from './textures.js';
 import { rockGeometries, createShip } from './models.js';
+import { createEffects } from './effects.js';
+import { isMuted, toggleMute, startSound, stopSound, flySound, starSound, crashSound } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
-const hud = $('hud'), overlay = $('overlay'), startButton = $('start'), pauseButton = $('pause');
+const hud = $('hud'), overlay = $('overlay'), startButton = $('start'), pauseButton = $('pause'), muteButton = $('mute');
 
-// 무거운 준비는 "불러오는 중…"이 그려진 다음에 시작한다. 숨은 탭에는 프레임이 오지 않으므로 오래 기다리지 않는다
+// 무거운 준비는 "불러오는 중…"이 그려진 다음에 시작한다. 숨은 탭에는 프레임이 오지 않으므로 1초까지만 기다린다
 await new Promise((done) => {
   requestAnimationFrame(() => setTimeout(done));
-  setTimeout(done, 200);
+  setTimeout(done, 1000);
 });
 
 // ── 렌더러 / 씬 ──────────────────────────────────────────
@@ -46,6 +48,8 @@ function add(parent, geometry, material, x = 0, y = 0, z = 0) {
 const glow = glowTexture(64), envMap = reflectionTexture();
 const { ship, flame } = createShip(glow, envMap);
 scene.add(ship);
+const effects = createEffects(ship, glow);
+scene.add(effects.explosion, effects.twinkle);
 
 // 다음 줄에서 배가 지나갈 자리를 보여 주는 조준 고리 (거리감이 없으면 어느 칸인지 알기 어렵다)
 const aim = add(scene, new THREE.TorusGeometry(0.8, 0.06, 6, 40), new THREE.MeshBasicMaterial({ color: 0x7dffb0, fog: false, toneMapped: false }));
@@ -115,7 +119,7 @@ const dustGeometry = new THREE.BufferGeometry().setFromPoints(Array.from({ lengt
   const p = new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, -Math.random() * DUST);
   return [p, p.clone().setZ(p.z + 1.6)];
 }).flat());
-const dustMaterial = new THREE.LineBasicMaterial({ ...additive, color: 0x56647a });
+const dustMaterial = new THREE.LineBasicMaterial({ ...additive, color: 0x7f92ad });
 const dust = [0, 1].map(() => new THREE.LineSegments(dustGeometry, dustMaterial));
 scene.add(...dust);
 
@@ -135,14 +139,29 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
+renderer.compile(scene, camera); // 숨어 있는 효과의 셰이더도 미리 만들어 부딪히는 순간 멈칫하지 않게
+
+const pace = () => (speed(game) - SPEED_MIN) / (SPEED_MAX - SPEED_MIN); // 처음 속도 0, 최고 속도 1
 
 function draw() {
   const still = calm.matches;
   ship.position.set(game.x, game.y, 0);
   ship.rotation.set(still ? 0 : game.vy * 0.015, 0, still ? 0 : -game.vx * 0.025);
-  flame.scale.z = still ? 1 : 1 + 0.12 * Math.sin(game.time * 47);
+  const fast = pace();
+  flame.scale.z = still ? 1 : (0.75 + 0.3 * fast) * (1 + 0.12 * Math.sin(game.time * 47)); // 빨라질수록 길어진다
   // 배보다 조금 덜 따라가야 움직임이 느껴지고, 위에서 봐야 배가 앞을 가리지 않는다
   camera.position.set(game.x * 0.7, game.y * 0.7 + 2.5, CAMERA_Z);
+  const boom = game.over && !still ? sinceCrash : -1;
+  // 더 빠르거나 세면 바위 무늬가 1초에 3번 넘게 깜박이는 곳이 많아진다 (광과민)
+  const shake = boom < 0 ? 0 : 0.2 * Math.max(0, 1 - boom / 0.5) ** 2;
+  camera.position.x += shake * Math.sin(boom * 25);
+  camera.position.y += shake * Math.sin(boom * 20 + 1);
+  ship.visible = boom < 0;
+  effects.explode(boom);
+  effects.explosion.position.copy(ship.position);
+  effects.explosion.rotation.copy(ship.rotation);
+  effects.sparkle(still ? Infinity : sinceStar);
+  effects.twinkle.position.copy(ship.position);
   game.rows.forEach((row, i) => {
     const { group, blocks, star } = rows[i];
     group.position.z = row.z;
@@ -154,8 +173,9 @@ function draw() {
   });
   const next = Math.max(...game.rows.map((row) => row.z).filter((z) => z < -DEPTH));
   aim.position.set(game.x, game.y, next + 1.7);
+  dustMaterial.opacity = 0.45 + 0.55 * fast;
   dust.forEach((points, i) => { points.position.z = (still ? 0 : game.distance % DUST) - DUST * i; });
-  hud.textContent = `점수 ${score(game)} · 별 ${game.stars} · 최고 ${Math.max(best, score(game))}`;
+  hud.textContent = `점수 ${score(game)} · 별 ${game.stars} · 최고 ${Math.max(best, score(game))}${isMuted() ? ' · 소리 끔' : ''}`;
   renderer.render(scene, camera);
 }
 
@@ -164,13 +184,17 @@ let game = newGame();
 let best = readBest();
 let record = best; // 이 판을 시작할 때의 최고 점수. 일시정지에서 best가 올라도 그대로다
 let playing = false;
+let sinceCrash = Infinity, sinceStar = Infinity; // 효과가 시작된 뒤 흐른 시간(초)
+let unseen = false; // 부딪힌 뒤 메뉴가 아직 나타나지 않았다
 const keys = new Set();
 let drag = null; // { id, px, py, x, y }: 손가락과, 배가 따라갈 자리
 
-function openMenu(title, message, label) {
+function openMenu(title, message, label, late = false) {
   playing = false;
   keys.clear(); // 창을 바꾸면 keyup이 오지 않는다
   drag = null;
+  unseen = late;
+  overlay.className = late ? 'late' : '';
   overlay.hidden = false;
   pauseButton.hidden = true;
   $('title').textContent = title;
@@ -181,10 +205,14 @@ function openMenu(title, message, label) {
 }
 
 function start() {
-  if (game.over) game = newGame();
+  if (game.over) {
+    game = newGame();
+    sinceStar = Infinity;
+  }
   best = Math.max(best, readBest()); // 다른 탭의 기록
   if (game.time === 0) record = best;
   playing = true;
+  startSound();
   overlay.hidden = true;
   pauseButton.hidden = false;
 }
@@ -194,12 +222,34 @@ function keepBest() {
 }
 
 function pause() {
+  stopSound(); // 부딪힌 뒤의 폭발 소리도 창을 떠나면 멈춘다
   if (!playing) return;
   keepBest(); // 멈춘 채 목록으로 나가도 기록이 남는다
   openMenu('일시정지', `점수 ${score(game)}`, '계속하기');
 }
 
 startButton.addEventListener('click', start);
+// 부딪히기 전이나 직후(0.3초)에 시작된 누름은 배를 몰던 손이므로 무시한다.
+// 그 뒤 메뉴가 나타나기 전에는 어디를 눌러도 다시 시작한다. 보이지 않는 목록 링크로 나가지 않게 먼저 가로챈다
+const REFLEX = 0.3;
+let press = {}; // 마지막 누름이 시작된 때
+window.addEventListener('pointerdown', () => { press = { reflex: playing || sinceCrash < REFLEX, unseen }; }, true);
+overlay.addEventListener('click', (e) => {
+  if (!game.over) return;
+  const pointer = e.detail > 0; // 키보드로 누른 버튼은 0
+  const ignore = pointer && (press.reflex || sinceCrash < REFLEX);
+  if (!ignore && !unseen && !(pointer && press.unseen)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (ignore) startButton.focus(); // 빈 곳을 누르면 초점이 풀려 Enter가 듣지 않는다
+  else start();
+}, true);
+overlay.addEventListener('animationstart', () => { unseen = false; });
+
+function showMute() { muteButton.textContent = isMuted() ? '소리: 꺼짐' : '소리: 켜짐'; }
+muteButton.addEventListener('click', () => { toggleMute(); showMute(); });
+showMute();
+muteButton.hidden = false;
 pauseButton.addEventListener('click', pause);
 window.addEventListener('blur', pause);
 window.addEventListener('pagehide', pause); // 뒤로 가기로 복원돼도 멈춘 상태다
@@ -212,10 +262,14 @@ const KEYS = {
 };
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; // 브라우저 단축키
+  if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); // 부딪힐 때 누르고 있던 키로 다시 시작되지 않게
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (e.repeat) return;
     if (playing) pause();
     else if (game.time > 0 && !game.over) start();
+  } else if (e.code === 'KeyM' && !e.repeat) {
+    toggleMute();
+    showMute();
   } else if (playing && KEYS[e.code]) {
     e.preventDefault();
     keys.add(e.code);
@@ -272,11 +326,25 @@ function loop(now) {
   last = now;
   if (playing) {
     watchSpeed(dt);
+    const { stars } = game;
     update(game, dt, readInput());
-    if (game.over) {
-      keepBest();
-      openMenu('부딪혔어요', `${score(game) > record && score(game) === best ? '새 기록! ' : ''}점수 ${score(game)} · 별 ${game.stars}개 · 최고 ${best}`, '다시 시작');
+    sinceStar += dt;
+    if (game.stars > stars) {
+      sinceStar = 0;
+      starSound();
     }
+    flySound(pace(), Math.min(1, Math.hypot(game.vx, game.vy) / 20));
+    if (game.over) {
+      sinceCrash = 0;
+      crashSound();
+      keepBest();
+      openMenu('부딪혔어요', `${score(game) > record && score(game) === best ? '새 기록! ' : ''}점수 ${score(game)} · 별 ${game.stars}개 · 최고 ${best}`, '다시 시작', !calm.matches);
+    }
+  } else if (game.over) {
+    const before = sinceCrash;
+    sinceCrash += Math.min(dt, 0.1);
+    sinceStar += dt;
+    if (before < 2 && sinceCrash >= 2) stopSound(); // 폭발이 다 울렸다
   }
   draw();
 }
