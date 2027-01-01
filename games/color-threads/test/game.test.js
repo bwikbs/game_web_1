@@ -165,6 +165,9 @@ test('화면: 끌기와 키보드로 모두 이으면 끝나고 저장된다', a
     const [[x, y], [tx, ty]] = a.map(spot), dx = (tx - x) / 80, dy = (ty - y) / 80;
     page.drag(board, [[x + dx * 36, y + dy * 36], [x + dx * 60, y + dy * 60]]);
     assert.equal(points()[0], '', '칸 끝을 눌러 옆 칸으로 조금 밀린 것');
+    const [p, q] = [spot(a[1]), spot(a[2])];
+    page.drag(board, [spot(a[0]), p, q, [q[0] + (p[0] - q[0]) * 0.55, q[1] + (p[1] - q[1]) * 0.55]]);
+    assert.equal(points()[0].split(' ').length, 3, '경계를 살짝 되넘은 것');
     page.drag(board, a.map(spot));
     assert.equal(points()[0].split(' ').length, a.length);
     const whole = points();
