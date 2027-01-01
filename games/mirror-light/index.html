@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>거울과 등대</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #10222b; --panel: #27495a; --accent: #ffdf70; }
+    #hud { min-height: 44px; }
+    #hud span { display: block; }
+    #note { font-size: 14px; color: #c9e6ee; }
+    /* 왼쪽의 등대 한 열을 더해 가로가 한 칸 길다. 빛의 좌표가 이 비율을 쓰므로 틈과 테두리를 두지 않는다 */
+    #board { --n: 5; --ratio: 6/5; position: relative; display: grid; grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(calc(var(--n) + 1), minmax(0, 1fr)); container-type: size; }
+    .cell { position: relative; border: 0; border-radius: 0; padding: 0; background: #1d3a47; box-shadow: inset 0 0 0 1px #2f5666; cursor: default; }
+    .cell.alt { background: #21414f; }
+    .cell:focus-visible { outline-offset: -3px; }
+    .mirror { cursor: pointer; }
+    .mirror:hover { background: #2f5b6d; }
+    /* 가로로 놓인 거울판을 돌린다. -45도가 /, 45도가 \ */
+    .mirror::before { content: ''; position: absolute; left: 6%; right: 6%; top: 42%; height: 16%; border: 2px solid #eefaff; border-radius: 99px; background: linear-gradient(#eefaff, #6fa9c0); box-shadow: 0 2px 5px rgba(0,0,0,0.5); transform: rotate(45deg); transition: transform 0.18s ease-out; }
+    .mirror.slash::before { transform: rotate(-45deg); }
+    .rock::before { content: ''; position: absolute; inset: 9%; border-radius: 42% 50% 38% 46%; background: radial-gradient(circle at 35% 28%, #93877a, #554c44 70%); box-shadow: 0 3px 5px rgba(0,0,0,0.45); }
+    .gem::before { content: ''; position: absolute; inset: 20%; background: #8fb4c8; clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%); transition: inset 0.2s, background-color 0.2s; }
+    .gem.lit::before { inset: 9%; background: #7df5ff; }
+    .gem::after { content: ''; position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; } /* ✓가 빛줄기에 가리지 않게 */
+    .gem.lit::after { content: '✓'; color: #0c2a33; font-size: calc(46cqh / var(--n)); font-weight: 700; line-height: 1; }
+    #beam { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+    #beam polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: shine 0.35s ease-out; }
+    .glow { stroke: #ffdf70; stroke-width: 0.2; opacity: 0.35; }
+    .core { stroke: #fff8d8; stroke-width: 0.065; }
+    .tower { position: relative; }
+    .tower::before { content: ''; position: absolute; left: 28%; right: 28%; top: 12%; bottom: 4%; clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); background: linear-gradient(#ffdf70 0 34%, #d8503f 34% 56%, #f4efe4 56% 78%, #d8503f 78%); }
+    .won .gem::before { animation: shimmer 0.5s ease-in-out 2; }
+    @keyframes shine { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes shimmer { 50% { transform: scale(1.25); } }
+    @media (prefers-reduced-motion: reduce) { .cell::before, #beam polyline { transition: none !important; animation: none !important; } }
+    @media (orientation: landscape) and (max-height: 480px) {
+      #game { flex-direction: row; }
+      #bar { flex: none; flex-direction: column; justify-content: center; width: 110px; text-align: center; }
+      #stage { min-width: 0; height: 100%; }
+      .pad { flex: none; width: 110px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"><span id="count"></span><span id="note" role="status"></span></div>
+      <button id="pause" type="button" hidden>메뉴</button>
+    </div>
+    <div id="stage"><div id="board" class="fit" role="group" aria-label="거울 판"><svg id="beam" aria-hidden="true"></svg></div></div>
+    <div class="pad"><button type="button" data-key="KeyZ">되돌리기</button><button type="button" data-key="KeyR">다시</button></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">거울과 등대</h1>
+      <p id="message" role="status">거울을 뒤집어 등대의 빛을 모든 수정에 보내세요. 모두 24단계입니다.</p>
+      <p><label>단계 <select id="level"></select></label></p>
+      <p class="help">거울을 누르면 기울기가 반대로 바뀝니다.<br>빛은 수정을 지나가지만 바위에는 막힙니다.<br>방향키로 옮기고 Enter·Space로 뒤집기<br>Z 되돌리기, R 이 단계를 다시, Esc·P 메뉴</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>고른 단계 시작</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

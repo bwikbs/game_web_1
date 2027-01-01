@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>한붓 별자리</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #0e1530; --panel: #2a3768; --accent: #ffe27a; }
+    #hud { min-height: 44px; }
+    #hud span { display: block; }
+    #note { font-size: 14px; color: #cfdcff; }
+    /* 포인터 계산이 판의 비율을 쓰므로 테두리와 안쪽 여백을 두지 않는다 */
+    #board { --ratio: 1; --n: 3; position: relative; border-radius: 16px; background: radial-gradient(circle at 30% 20%, #24356f, #121a3c 70%); }
+    #sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .path { stroke: #7f90c8; stroke-width: 0.035; stroke-linecap: round; stroke-dasharray: 0.02 0.075; }
+    .ink { opacity: 0; stroke: #ffe27a; stroke-width: 0.075; stroke-dasharray: 1; stroke-dashoffset: 1; }
+    .ink.on { opacity: 1; stroke-linecap: round; stroke-dashoffset: 0; transition: stroke-dashoffset 0.18s linear; }
+    .arrow { fill: #ff9d7a; stroke: #121a3c; stroke-width: 0.025; }
+    .arrow.on { fill: #fff6d0; }
+    .rope { stroke: #ffe27a; stroke-width: 0.04; stroke-linecap: round; opacity: 0.55; }
+    .rope.off { display: none; }
+    .star { position: absolute; width: calc(56% / var(--n)); height: calc(56% / var(--n)); padding: 0; border: 0; border-radius: 50%; background: none; transform: translate(-50%, -50%); }
+    .star::before { content: ''; position: absolute; inset: 20%; background: #aebcf0; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); transition: inset 0.15s, background-color 0.15s; }
+    .star.seen::before { inset: 12%; background: #ffe27a; }
+    .star.here { box-shadow: inset 0 0 0 3px #fff, 0 0 16px rgba(255,226,122,0.8); background: rgba(255,226,122,0.18); }
+    .star.here::before { inset: 10%; background: #fff; }
+    .won .star::before { animation: twinkle 0.6s calc(var(--i) * 0.04s) ease-in-out; }
+    .won .ink { stroke: #fff6d0; }
+    @keyframes twinkle { 50% { transform: scale(1.7) rotate(45deg); } }
+    @media (prefers-reduced-motion: reduce) { .star::before, .ink.on { transition: none !important; animation: none !important; } }
+    @media (orientation: landscape) and (max-height: 480px) {
+      #game { flex-direction: row; }
+      #bar { flex: none; flex-direction: column; justify-content: center; width: 110px; text-align: center; }
+      #stage { min-width: 0; height: 100%; }
+      .pad { flex: none; width: 110px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"><span id="count"></span><span id="note" role="status"></span></div>
+      <button id="pause" type="button" hidden>메뉴</button>
+    </div>
+    <div id="stage"><div id="board" class="fit" role="group" aria-label="별자리"><svg id="sky" aria-hidden="true"></svg></div></div>
+    <div class="pad"><button type="button" data-key="KeyZ">되돌리기</button><button type="button" data-key="KeyR">다시</button></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">한붓 별자리</h1>
+      <p id="message" role="status">손을 떼지 않고 그리듯, 모든 선을 꼭 한 번씩 지나세요. 모두 24단계입니다.</p>
+      <p><label>단계 <select id="level"></select></label></p>
+      <p class="help">별에서 별로 끌거나 차례로 누르기. 별은 여러 번 지나도 됩니다.<br>어느 별에서 시작할지가 중요합니다.<br>화살표가 있는 선은 그 방향으로만 갈 수 있습니다.<br>방향키로 별을 고르고 Enter·Space로 긋기<br>Z 되돌리기, R 이 단계를 다시, Esc·P 메뉴</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>고른 단계 시작</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
