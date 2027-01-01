@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>등불 끄기</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root {
+      --bg: #12162e; --panel: #2a3160; --accent: #ffc65c; }
+    #board { --ratio: 1; --n: 4; display: grid; grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
+    #board.veiled { visibility: hidden; }
+    .cell { position: relative; border: 1px solid #4a5596; border-radius: 14%; padding: 0; background: #1e2547; transition: background-color 0.3s; }
+    .cell.lit { background: #6b3a1c; }
+    .cell:active .lamp { transform: scale(0.9); }
+    .cell:focus-visible { outline-offset: -3px; }
+    /* 등: 위아래 나무 테 사이의 둥근 종이. 켜지면 불꽃이 선다 */
+    .lamp { position: absolute; inset: 16% 20%; border: solid #7d88c4; border-width: 3px 2px; border-radius: 38%; background: #2c3564; transition: transform 0.12s, background-color 0.3s, border-color 0.3s, box-shadow 0.3s; }
+    .lit .lamp { border-color: #7a2410; background: #ff9d3c; box-shadow: 0 0 14px rgba(255,170,70,0.75); }
+    .lamp::before { content: ''; position: absolute; left: 30%; right: 30%; top: -14%; height: 10%; border-radius: 3px; background: #7d88c4; transition: background-color 0.3s; }
+    .lit .lamp::before { background: #ffc65c; }
+    .lamp::after { content: ''; position: absolute; left: 30%; top: 26%; width: 40%; height: 48%; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; background: #fff6cf; box-shadow: inset 0 -4px 0 #ffd35c, 0 0 0 2px #9c3d0c; transform: scale(0); transform-origin: 50% 100%; transition: transform 0.25s; }
+    .lit .lamp::after { transform: none; }
+    .won .cell { animation: rest 0.6s var(--delay); }
+    @keyframes rest { 50% { background-color: #3d4a8f; } }
+    @media (prefers-reduced-motion: reduce) { .cell, .lamp, .lamp::before, .lamp::after { transition: none; } .won .cell { animation: none; } }
+    /* 눕힌 휴대폰: 글을 옆에 두어 판이 높이를 다 쓴다 */
+    @media (orientation: landscape) and (max-height: 480px) {
+      main#game { flex-direction: row; padding: 4px 8px; }
+      div#bar { flex: none; flex-direction: column; justify-content: center; width: 104px; text-align: center; }
+      div#stage { min-width: 0; height: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"><div id="board" class="fit" role="group" aria-label="등불판"></div></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">등불 끄기</h1>
+      <p id="message" role="status">등불을 누르면 그 등불과 위아래·양옆의 등불이 함께 바뀝니다. 모두 끄세요.</p>
+      <fieldset class="levels" aria-label="크기">
+        <label><input type="radio" name="level" value="4" checked>4×4</label>
+        <label><input type="radio" name="level" value="5">5×5</label>
+        <label><input type="radio" name="level" value="6">6×6</label>
+      </fieldset>
+      <p class="help">누르거나, 방향키로 옮기고 Enter·Space<br>
+        같은 등불을 두 번 누르면 원래대로 돌아옵니다.<br>모든 판은 끌 수 있습니다.<br>Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
