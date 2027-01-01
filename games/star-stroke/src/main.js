@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const board = $('board'), sky = $('sky'), pick = $('level');
 const KEY = 'star-stroke-best-v1'; // 깬 단계 수
 const STEP = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-const TOUCH = 0.5, PASS = 0.35; // 누를 때와 끌고 지나갈 때 별에 닿는 반지름 (별 간격이 1)
+const TOUCH = 0.5, PASS = 0.45; // 누를 때와 끌고 지나갈 때 별에 닿는 반지름 (별 간격이 1)
 
 let cleared = readBest(KEY);
 let level = Math.min(cleared, LEVELS.length - 1);
@@ -103,7 +103,7 @@ function go(star) {
   pull = null;
   rope.setAttribute('class', 'rope off');
   say('별자리를 그렸어요!');
-  cleared = saveBest(KEY, level + 1);
+  cleared = Math.max(cleared, saveBest(KEY, level + 1));
   setTimeout(finish, 1200, round); // 다 그린 별자리를 볼 시간
 }
 function finish(id) {

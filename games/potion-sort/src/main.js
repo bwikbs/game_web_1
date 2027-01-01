@@ -78,7 +78,7 @@ function press(i) {
   else say(tube.length ? '완성한 병이에요' : '빈 병이에요');
   if (!game.over) return;
   say('모두 나눴어요!');
-  cleared = saveBest(KEY, level + 1);
+  cleared = Math.max(cleared, saveBest(KEY, level + 1));
   setTimeout(finish, 1100, round); // 다 나눈 병을 볼 시간
 }
 function finish(id) {

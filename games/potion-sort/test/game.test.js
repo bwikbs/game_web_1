@@ -123,3 +123,19 @@ test('화면: 마지막 단계 다음은 처음이고, 깨진 저장 값은 기�
     }
   }
 });
+test('화면: 저장이 막혀도 앞 단계를 다시 깼을 때 열린 단계가 줄지 않는다', async () => {
+  const store = { get: () => undefined, set() { throw new Error('저장소 막힘'); } };
+  const page = await openPage(folder, { store }), { $ } = page;
+  try {
+    for (const k of [0, 1, 0]) {
+      $('level').value = String(k + 1);
+      page.tap($('start'));
+      solve(k).forEach(pour(page));
+      page.run(2);
+      assert.equal($('title').textContent, `${k + 1}단계 완료`);
+    }
+    assert.deepEqual($('level').children.slice(0, 4).map((o) => o.disabled), [false, false, false, true]);
+  } finally {
+    page.close();
+  }
+});

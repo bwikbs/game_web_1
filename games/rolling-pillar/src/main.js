@@ -236,7 +236,7 @@ function go(dir) {
   anim = { ...roll(game, dir), dir, age: 0 };
   hud();
   say({ roll: ['서 있어요', '가로로 누웠어요', '세로로 누웠어요'][game.pos.p], win: '구멍에 꼭 맞았어요!', fall: '떨어졌어요. 전 자리로', crack: '바닥이 무너졌어요' }[anim.what]);
-  if (game.over) cleared = saveBest(KEY, level + 1);
+  if (game.over) cleared = Math.max(cleared, saveBest(KEY, level + 1));
   else if (calm.matches) settle();
 }
 function finish() {

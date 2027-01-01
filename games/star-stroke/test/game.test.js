@@ -104,7 +104,7 @@ test('화면: 별 근처를 스치면 잇지 않고, 둘째 손가락은 끌기�
     page.point(board, 'pointerdown', x, y, 1);
     page.point(board, 'pointermove', x + 10, y + 5, 1);
     assert.equal(left(), 6, '손떨림');
-    page.point(board, 'pointermove', x + 400 / 3 * 0.7, y + 400 / 3 * 0.7, 1);
+    page.point(board, 'pointermove', x + 400 / 3 * 0.6, y + 400 / 3 * 0.6, 1);
     assert.equal(left(), 6, '별 사이');
     page.point(board, 'pointerdown', ...spot(3, 1), 2);
     page.point(board, 'pointerup', ...spot(3, 1), 2);
@@ -136,6 +136,22 @@ test('화면: 방향키와 누르기만으로 그려서 깬다', async () => {
       page.press('Enter');
     }
     assert.equal(store.get(KEY), '1');
+  } finally {
+    page.close();
+  }
+});
+test('화면: 손가락이 치우치고 모퉁이를 둥글게 돌아도 지나간 별이 이어진다', async () => {
+  const store = new Map(), page = await openPage(folder, { store }), { $ } = page, random = seeded(11);
+  try {
+    for (let k = 0; k < 10; k++) {
+      page.tap($('start'));
+      const game = newGame(k), cell = 400 / game.n, angle = random() * Math.PI * 2;
+      const path = solve(game).map((s) => spot(game.n, s).map((v, i) => v + 0.18 * cell * (i ? Math.sin(angle) : Math.cos(angle))));
+      const round = path.slice(1).flatMap((b, i) => [0.25, 0.75].map((t) => path[i].map((v, j) => v + (b[j] - v) * t)));
+      page.drag($('board'), [path[0], ...round, path.at(-1)]);
+      assert.equal(store.get(KEY), String(k + 1), `${k + 1}단계`);
+      page.run(2);
+    }
   } finally {
     page.close();
   }

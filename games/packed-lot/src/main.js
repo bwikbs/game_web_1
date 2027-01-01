@@ -79,7 +79,7 @@ function push(k, to) {
   lifted = false;
   draw();
   say('빠져나갔어요!');
-  cleared = saveBest(KEY, level + 1);
+  cleared = Math.max(cleared, saveBest(KEY, level + 1));
   setTimeout(finish, 1000, round); // 나가는 모습을 볼 시간
   return true;
 }

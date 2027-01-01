@@ -78,7 +78,7 @@ function press(i) {
   say(flipped ? `거울을 ${game.cells[i] === 'Z' ? '/' : '\\'}로 뒤집음` : '거울만 뒤집을 수 있어요');
   if (!game.over) return;
   say('모든 수정이 빛나요!');
-  cleared = saveBest(KEY, level + 1);
+  cleared = Math.max(cleared, saveBest(KEY, level + 1));
   setTimeout(finish, 1200, round); // 빛의 길을 볼 시간
 }
 function finish(id) {
