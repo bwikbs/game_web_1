@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>물길 돌리기</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root {
+      --bg: #173042; --panel: #28506a; --accent: #ffd166; }
+    #board { --ratio: 1; --n: 5; display: grid; grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); border-radius: 8px; overflow: hidden; background: #e4dfd0; }
+    #board.veiled { visibility: hidden; }
+    .cell { border: 0; border-radius: 0; padding: 0; background: #e4dfd0; box-shadow: inset 0 0 0 0.5px #a39c86; transition: background-color 0.25s; }
+    .cell.wet { background: #cfeaf5; }
+    .cell:focus-visible { outline-offset: -3px; outline-color: #b8430a; z-index: 1; }
+    .cell svg { display: block; width: 100%; height: 100%; transition: transform 0.18s ease-out; }
+    .cell path { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.25s var(--delay, 0s), opacity 0.25s var(--delay, 0s); }
+    .case { stroke: #3d4750; stroke-width: 40; }
+    .pipe { stroke: #98a2a9; stroke-width: 28; }
+    .flow { stroke: #fff; stroke-width: 6; stroke-dasharray: 10 14; opacity: 0; }
+    .wet .case { stroke: #0b466c; }
+    .wet .pipe { stroke: #2196d6; }
+    .wet .flow { opacity: 0.9; }
+    /* 막다른 관의 꽃봉오리. 물이 닿으면 핀다 */
+    .bud { fill: #6f5a3e; stroke: #3d4750; stroke-width: 6; }
+    .bloom { fill: #ffd166; stroke: #c9365a; stroke-width: 12; stroke-dasharray: 12 6; transform-origin: 50px 50px; transform: scale(0); transition: transform 0.3s var(--delay, 0s); }
+    .wet .bloom { transform: none; }
+    .spring { fill: #ffd166; stroke: #7a3d00; stroke-width: 7; }
+    .drop { fill: #0b466c; }
+    .won .cell svg { animation: bob 0.5s var(--delay, 0s); }
+    @keyframes bob { 50% { scale: 1.1; } }
+    @media (prefers-reduced-motion: reduce) { .cell, .cell svg, .cell path, .bloom { transition: none; } .won .cell svg { animation: none; } }
+    /* 눕힌 휴대폰: 글을 옆에 두어 판이 높이를 다 쓴다 */
+    @media (orientation: landscape) and (max-height: 480px) {
+      main#game { flex-direction: row; padding: 4px 8px; }
+      div#bar { flex: none; flex-direction: column; justify-content: center; width: 104px; text-align: center; }
+      div#stage { min-width: 0; height: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"><div id="board" class="fit" role="group" aria-label="물길판"></div></div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">물길 돌리기</h1>
+      <p id="message" role="status">관을 돌려 가운데 샘의 물을 모든 칸에 보내고 꽃을 모두 피우세요.</p>
+      <fieldset class="levels" aria-label="크기">
+        <label><input type="radio" name="level" value="5" checked>5×5</label>
+        <label><input type="radio" name="level" value="7">7×7</label>
+        <label><input type="radio" name="level" value="9">9×9</label>
+      </fieldset>
+      <p class="help">칸을 누르면 관이 시계 방향으로 돕니다.<br>
+        방향키로 옮기고 Enter·Space 돌리기, X 반대로 돌리기<br>Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

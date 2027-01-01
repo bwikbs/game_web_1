@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>아홉 방 숫자</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root {
+      --bg: #3b2f4a; --panel: #574670; --accent: #ffc857; }
+    #board { --ratio: 1; --n: 9; display: grid; grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); container-type: size; border-radius: 8px; overflow: hidden; background: #2a1f3d; }
+    #board.veiled { visibility: hidden; }
+    .cell { position: relative; border: 0 solid #2a1f3d; border-radius: 0; padding: 0; background: #fdf8ee; box-shadow: inset 0 0 0 0.5px #8c7fa3; color: #1f4fa8; font-size: calc(62cqh / var(--n)); font-weight: 500; line-height: 1; transition: background-color 0.15s; }
+    .cell:hover { border-color: #2a1f3d; }
+    .cell.left { border-left-width: 3px; }
+    .cell.top { border-top-width: 3px; }
+    .cell.given { background: #e6dff0; color: #2a1f3d; font-weight: 800; }
+    .cell.near { background: #f5e6c4; }
+    .cell.same { background: #ffd66e; }
+    .cell.clash { background: #ffdcd6; color: #a3190f; text-decoration: underline wavy 2px; text-underline-offset: 3px; }
+    .cell.cursor { outline: 3px solid #b8430a; outline-offset: -3px; z-index: 1; }
+    .cell.put { animation: pop 0.18s; }
+    .won .cell { animation: glow 0.5s var(--delay) both; }
+    @keyframes pop { from { transform: scale(0.8); } 60% { transform: scale(1.08); } }
+    @keyframes glow { 50% { background-color: #ffc857; transform: scale(1.08); } to { background-color: #d8f0cf; } }
+    div.pad { display: grid; grid-template-columns: repeat(5, minmax(48px, 1fr)); width: 100%; max-width: 400px; }
+    div.pad.six { grid-template-columns: repeat(4, minmax(48px, 1fr)); }
+    .pad button { padding: 4px 2px; font-size: 20px; }
+    .pad #erase { font-size: 16px; }
+    @media (prefers-reduced-motion: reduce) { .cell, .cell.put, .won .cell { animation: none; transition: none; } .won .cell { background-color: #d8f0cf; } }
+    /* 눕힌 휴대폰: 글과 버튼을 양옆에 두어 판이 높이를 다 쓴다 */
+    @media (orientation: landscape) and (max-height: 480px) {
+      main#game { flex-direction: row; padding: 4px 8px; }
+      div#bar { flex: none; flex-direction: column; justify-content: center; width: 96px; text-align: center; }
+      div#stage { min-width: 0; height: 100%; }
+      div.pad, div.pad.six { flex: none; grid-template-columns: repeat(3, 48px); width: auto; }
+      .pad #erase { grid-column: span 3; }
+    }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"><div id="board" class="fit" role="group" aria-label="숫자판"></div></div>
+    <div id="pad" class="pad">
+      <button type="button" data-key="Digit1">1</button>
+      <button type="button" data-key="Digit2">2</button>
+      <button type="button" data-key="Digit3">3</button>
+      <button type="button" data-key="Digit4">4</button>
+      <button type="button" data-key="Digit5">5</button>
+      <button type="button" data-key="Digit6">6</button>
+      <button type="button" data-key="Digit7">7</button>
+      <button type="button" data-key="Digit8">8</button>
+      <button type="button" data-key="Digit9">9</button>
+      <button id="erase" type="button" data-key="Digit0">지우기</button>
+    </div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">아홉 방 숫자</h1>
+      <p id="message" role="status">가로줄, 세로줄, 굵은 선으로 묶인 방마다 숫자를 한 번씩만 넣으세요.</p>
+      <fieldset class="levels" aria-label="크기">
+        <label><input type="radio" name="level" value="six" checked>6×6</label>
+        <label><input type="radio" name="level" value="easy">9×9 쉬움</label>
+        <label><input type="radio" name="level" value="normal">9×9 보통</label>
+      </fieldset>
+      <p class="help">칸을 고르고 숫자 버튼이나 숫자 키로 넣습니다.<br>
+        방향키로 옮기고, Backspace·Delete·0으로 지우기<br>
+        겹치는 숫자에는 물결 밑줄이 생깁니다.<br>
+        모든 판은 찍지 않고 풀 수 있습니다.<br>Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
