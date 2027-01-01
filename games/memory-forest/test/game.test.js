@@ -73,8 +73,10 @@ test('화면: 덮인 카드에서 답이 새지 않고, 메뉴가 열린 동안 
     assert.equal(cells()[a].textContent, ANIMALS[cards[a]][0]);
     run(0.5);
     press('Escape');
+    assert.ok(board.classList.contains('veiled'), '메뉴를 열면 가린다');
     run(3);
     press('Escape');
+    assert.ok(!board.classList.contains('veiled'));
     assert.ok(cells()[a].classList.contains('open'), '메뉴가 열린 동안은 세지 않는다');
     run(0.6);
     assert.equal(plain(a), covered);
@@ -87,6 +89,7 @@ test('화면: 덮인 카드에서 답이 새지 않고, 메뉴가 열린 동안 
     press('Escape');
     Math.random = seeded(12);
     tap($('restart'));
+    assert.ok(!board.classList.contains('veiled'));
     tap(cells()[a]);
     run(0.3);
     assert.ok(cells()[a].classList.contains('open'));

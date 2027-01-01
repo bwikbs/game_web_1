@@ -10,6 +10,7 @@
     :root {
       --bg: #1f3b2d; --panel: #335c45; --accent: #ffd36b; }
     #board { --w: 4; --h: 4; --ratio: 1; display: grid; grid-template: repeat(var(--h), minmax(0, 1fr)) / repeat(var(--w), minmax(0, 1fr)); gap: 6px; container-type: size; }
+    #board.veiled { visibility: hidden; }
     #board.n24 { --w: 6; --h: 4; --ratio: 6/4; }
     #board.n36 { --w: 6; --h: 6; }
     @media (orientation: portrait) { #board.n24 { --w: 4; --h: 6; --ratio: 4/6; } } /* main.js의 columns와 같은 조건 */

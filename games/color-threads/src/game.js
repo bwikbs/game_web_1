@@ -87,13 +87,15 @@ export function cancel(game) { // 잡기 전으로
   game.held = null;
 }
 
-// 칸 단위의 두 점 사이에서 지나는 칸들. 칸 가장자리를 스친 것은 넣지 않는다
-export function trail(size, a, b) {
+// 칸 on에 있던 손가락이 a에서 b로(칸 단위) 가며 옮겨 간 칸들
+// 가로세로 따로, 지금 칸의 가운데에서 0.6칸 넘게 벗어나야 옮긴다. 경계를 따라 끌어도 오락가락하거나 멈추지 않는다
+// 판 밖은 가장 가까운 칸으로 본다
+export function trail(size, a, b, on) {
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * 10)), list = [];
+  const shift = (v, at) => (Math.abs(v - at - 0.5) > 0.6 ? Math.min(Math.max(Math.floor(v), 0), size - 1) : at);
   for (let k = 1; k <= steps; k++) {
-    const x = a.x + (b.x - a.x) * k / steps, y = a.y + (b.y - a.y) * k / steps, cx = Math.floor(x), cy = Math.floor(y);
-    if (cx < 0 || cy < 0 || cx >= size || cy >= size || Math.max(Math.abs(x - cx - 0.5), Math.abs(y - cy - 0.5)) > 0.4) continue;
-    if (list.at(-1) !== cy * size + cx) list.push(cy * size + cx);
+    const to = shift(a.y + (b.y - a.y) * k / steps, Math.floor(on / size)) * size + shift(a.x + (b.x - a.x) * k / steps, on % size);
+    if (to !== on) list.push(on = to);
   }
   return list;
 }

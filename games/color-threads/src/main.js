@@ -11,7 +11,7 @@ const keyOf = (size) => `color-threads-${size}-best-v1`;
 const clock = (n) => `${Math.floor(n / 600)}:${(n % 600 / 10).toFixed(1).padStart(4, '0')}`; // 0.1초 → 분:초
 
 let game, cells = [], lines = [], dots = [], cursor = 0;
-let stroke = null;        // 끄는 중: { x, y 마지막 자리(칸 단위), moving }
+let stroke = null;        // 끄는 중: { x, y 마지막 자리(칸 단위), on 손가락이 있는 칸, moving }
 let best = 0, before = 0; // 지금의 최고 기록, 이 판을 시작할 때의 최고 기록
 let ended = 0;            // 끝난 판을 보여 준 시간
 
@@ -119,16 +119,16 @@ drag(board, menu, {
     stroke = null;
     if (x < 0 || y < 0 || x >= game.size || y >= game.size) return;
     cursor = y * game.size + x;
-    if (grab(game, cursor)) stroke = at;
+    if (grab(game, cursor)) stroke = { ...at, on: cursor };
     draw();
   },
   move(p) {
     if (!stroke || game.over) return;
     const at = toCells(p);
     if (!stroke.moving && Math.hypot(at.x - stroke.x, at.y - stroke.y) <= 0.5) return; // 누를 때의 손떨림
-    let changed = false;
-    for (const i of trail(game.size, stroke, at)) changed = follow(game, i) || changed;
-    stroke = { ...at, moving: true };
+    let changed = false, { on } = stroke;
+    for (const i of trail(game.size, stroke, at, on)) { on = i; changed = follow(game, i) || changed; }
+    stroke = { ...at, on, moving: true };
     if (!changed) return;
     moved();
     draw();

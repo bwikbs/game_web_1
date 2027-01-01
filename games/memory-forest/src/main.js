@@ -15,7 +15,7 @@ let shown = 0, ended = 0; // 두 장이 열려 있던 시간, 끝난 판을 보�
 // ── 판 ──
 const columns = () => (cells.length === 24 ? (portrait.matches ? 4 : 6) : Math.sqrt(cells.length)); // CSS와 같은 조건
 function build() {
-  board.className = `fit n${game.cards.length}`;
+  board.className = `fit n${game.cards.length}`; // 가린 것(veiled)도 걷힌다
   cells = game.cards.map((_, i) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -64,8 +64,14 @@ const menu = createMenu({
     build();
     select(0);
   },
-  pause: () => `시도 ${game.tries} · 짝 ${game.found.size / 2}/${cells.length / 2}`,
-  resume() { cells[cursor].focus(); },
+  pause() { // 멈춘 동안 펼친 카드를 외우지 못하게 가린다
+    board.classList.add('veiled');
+    return `시도 ${game.tries} · 짝 ${game.found.size / 2}/${cells.length / 2}`;
+  },
+  resume() {
+    board.classList.remove('veiled');
+    cells[cursor].focus();
+  },
   key(code) {
     if (!STEP[code]) return;
     const w = columns(), [dx, dy] = STEP[code], x = cursor % w + dx, y = Math.floor(cursor / w) + dy;

@@ -88,10 +88,10 @@ test('지나간 남의 실은 끊기고, 비켜나면 돌아오고, 취소하면
 });
 
 test('빠르게 끌어도 사이의 칸을 지나고, 모서리를 스치면 빈 쪽으로 돈다', () => {
-  assert.deepEqual(trail(5, { x: 0.5, y: 0.5 }, { x: 4.5, y: 0.5 }), [0, 1, 2, 3, 4]);
-  assert.deepEqual(trail(5, { x: 0.5, y: 0.5 }, { x: 2.5, y: 2.5 }), [0, 6, 12], '대각선');
-  assert.deepEqual(trail(5, { x: 4.5, y: 0.5 }, { x: 9, y: 0.5 }), [4], '판 밖');
-  assert.deepEqual(trail(5, { x: 0.5, y: 0.5 }, { x: 1.05, y: 0.5 }), [0], '가장자리만 스침');
+  assert.deepEqual(trail(5, { x: 0.5, y: 0.5 }, { x: 4.5, y: 0.5 }, 0), [1, 2, 3, 4]);
+  assert.deepEqual(trail(5, { x: 0.5, y: 0.5 }, { x: 2.5, y: 2.5 }, 0), [6, 12], '대각선');
+  assert.deepEqual(trail(5, { x: 4.5, y: 0.5 }, { x: 9, y: 0.5 }, 4), [], '판 밖');
+  assert.deepEqual(trail(5, { x: 0.5, y: 0.5 }, { x: 1.05, y: 0.5 }, 0), [], '가장자리만 스침');
   const game = plain();
   walk(game, [10, 11, 6, 5]);
   grab(game, 0);
@@ -100,6 +100,43 @@ test('빠르게 끌어도 사이의 칸을 지나고, 모서리를 스치면 빈
   assert.deepEqual(game.threads[0], [0, 1, 2, 7]);
   assert.deepEqual(game.threads[1], [10, 11, 6, 5]);
   assert.equal(follow(game, 19), false, '멀리 떨어진 칸');
+});
+
+// 손가락으로 점들을 지나 끈다. main.js의 move와 같은 순서
+function slide(game, points) {
+  let on = Math.floor(points[0].y) * game.size + Math.floor(points[0].x);
+  assert.ok(grab(game, on));
+  points.slice(1).forEach((b, k) => { for (const i of trail(game.size, points[k], b, on)) { on = i; follow(game, i); } });
+  return game.threads[game.held.color];
+}
+const at = (...list) => list.map(([x, y]) => ({ x, y }));
+
+test('두 줄의 경계를 따라 휘어 끌어도 멈추거나 옆 줄로 새지 않는다', () => {
+  assert.deepEqual(slide(plain(), at([0.5, 0.5], [1.5, 0.95], [2.5, 1.05], [3.5, 0.95], [4.5, 0.5])), [0, 1, 2, 3, 4]);
+});
+
+test('어느 칸에서 어느 칸으로 곧게 끌어도 실이 목표에 닿는다. 정확한 대각선도', () => {
+  for (const size of [5, 7]) for (let a = 0; a < size * size; a++) for (let b = 0; b < size * size; b++) {
+    if (a === b) continue;
+    const game = board(size, [[a, -1]]), [from, to] = [a, b].map((i) => [i % size + 0.5, Math.floor(i / size) + 0.5]);
+    const path = slide(game, at(from, to));
+    assert.equal(path.at(-1), b, `${size}: ${a} → ${b}`);
+    assert.ok(path.every((c, i) => !i || near(size, c, path[i - 1])));
+  }
+});
+
+test('판 밖으로 나가도 가장자리를 따라 이어진다', () => {
+  assert.deepEqual(slide(plain(), at([0.5, 0.5], [1.5, -0.3], [3.5, -0.3], [3.5, 0.5])), [0, 1, 2, 3]);
+  const game = board(5, [[3, -1]]);
+  assert.deepEqual(slide(game, at([3.5, 0.5], [5.5, 0.5], [5.5, 2.5], [4.5, 2.5])), [3, 4, 9, 14], '옆으로 나갔다 아래에서 들어옴');
+});
+
+test('남의 단추에 막힌 뒤 되돌아오거나 돌아가면 다시 이어진다', () => {
+  const back = board(5, [[0, 4], [2, 14]]);
+  assert.deepEqual(slide(back, at([0.5, 0.5], [3.5, 0.5])), [0, 1], '막힘');
+  release(back);
+  assert.deepEqual(slide(board(5, [[0, 4], [2, 14]]), at([0.5, 0.5], [2.5, 0.5], [1.5, 0.5], [1.5, 2.5])), [0, 1, 6, 11]);
+  assert.deepEqual(slide(board(5, [[0, 4], [2, 14]]), at([0.5, 0.5], [2.5, 0.5], [2.5, 2.5])), [0, 1, 6, 7, 12]);
 });
 
 test('끝난 뒤에는 시간도 실도 바뀌지 않는다', () => {
