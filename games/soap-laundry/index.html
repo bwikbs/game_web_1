@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>거품 세탁소</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../common/game.css">
+  <style>
+    :root { --bg: #1d4750; --panel: #2c626c; --accent: #ff9c7a; }
+    #board { --ratio: 480/420; border-radius: 12px; }
+    .pad { width: 100%; max-width: 480px; flex-wrap: nowrap; justify-content: space-between; }
+    #steer, #act { display: flex; gap: 8px; }
+    #game .pad button { width: 76px; height: 72px; padding: 0; touch-action: none; }
+    @media (orientation: landscape) and (max-height: 500px) { /* 누운 휴대폰: 버튼을 판의 양옆에 띄운다 */
+      #stage { padding: 0 128px; }
+      .pad { position: absolute; inset: auto 8px 8px; width: auto; max-width: none; pointer-events: none; }
+      #steer, #act { pointer-events: auto; }
+      #game .pad button { width: 56px; min-width: 56px; height: 56px; font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="game" inert>
+    <div id="bar">
+      <div id="hud"></div>
+      <button id="pause" type="button" hidden>일시정지</button>
+    </div>
+    <div id="stage"><canvas id="board" class="fit"></canvas></div>
+    <div class="pad">
+      <div id="steer"><button type="button" data-key="ArrowLeft" aria-label="왼쪽">◀</button><button type="button" data-key="ArrowRight" aria-label="오른쪽">▶</button></div>
+      <div id="act"><button type="button" data-key="ArrowUp">점프</button><button type="button" data-key="Space">거품</button></div>
+    </div>
+  </main>
+  <div id="overlay">
+    <div id="menu">
+      <h1 id="title">거품 세탁소</h1>
+      <p id="message" role="status">말썽 부리는 빨래를 거품에 가두고, 몸으로 부딪쳐 터뜨리세요. 여러 거품을 맞닿게 모아 한꺼번에 터뜨리면 점수가 크게 오릅니다.</p>
+      <p class="help">이동 ←→ 또는 A·D · 점프 ↑, W, X · 거품 Space, Z<br>화면의 버튼으로도 할 수 있습니다.<br>가둔 빨래는 8초 뒤 빠져나옵니다. Esc·P 일시정지</p>
+      <p><button id="start" type="button" disabled aria-describedby="title message">불러오는 중…</button><button id="restart" type="button" hidden>새 판</button></p>
+      <p><a href="../../">← 게임 목록</a></p>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
