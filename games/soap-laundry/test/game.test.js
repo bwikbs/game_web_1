@@ -255,6 +255,17 @@ test('마지막 적을 없애면 2초 쉬고 다음 단계. 여덟째면 이긴�
   const end = finish(8);
   assert.ok(end.over && end.won);
 });
+test('무적인 동안 단계를 깨면 무적을 끝낸다. 쉬는 동안 깜박임이 꺼진 채 멈추지 않는다', () => {
+  for (const level of [1, 8]) {
+    const game = newGame(seeded(1), level);
+    game.enemies = [];
+    put(game, caught(game.hero.x, game.hero.y - 10));
+    assert.ok(game.hero.safe > 0);
+    update(game, STEP);
+    assert.ok(game.pause || game.won);
+    assert.equal(game.hero.safe, 0);
+  }
+});
 test('적의 버릇: 양말은 끝에서 돌거나 떨어지고, 집게는 뛰어 오르고, 보풀은 주인공의 높이로 온다', () => {
   const ledge = [...Array(10).fill(AIR), '....======......', AIR, AIR, ...FLOOR];
   let turned = 0, dropped = 0;
@@ -281,28 +292,35 @@ test('적의 버릇: 양말은 끝에서 돌거나 떨어지고, 집게는 뛰�
 });
 
 // 화면. hero()는 점원을 그리기 전에 translate를 마지막으로 부르므로, 그 값이 점원의 자리다
+// 거품의 테두리는 0에서 시작하는 큰 arc다. 점원의 비눗물 고리(4.5)는 뺀다
 async function open(body) {
-  const { getContext } = Element.prototype, spots = [];
+  const { getContext } = Element.prototype, spots = [], arcs = [];
   Element.prototype.getContext = function (kind) {
     return new Proxy(getContext.call(this, kind), {
-      get: (o, k) => (k === 'translate' ? (...at) => { spots.push(at); o.translate(...at); } : o[k]),
+      get: (o, k) => {
+        if (k === 'translate') return (...at) => { spots.push(at); o.translate(...at); };
+        if (k === 'arc') return (...arc) => { if (arc[2] > 5 && arc[3] === 0) arcs.push(arc); o.arc(...arc); };
+        return o[k];
+      },
       set: (o, k, v) => { o[k] = v; return true; },
     });
   };
   const view = await openPage(new URL('../', import.meta.url), { calm: true }); // 깜박이지 않아 늘 그려진다
   try {
-    await body(view, () => { view.run(1 / 60); return spots.at(-1); });
+    await body(view, () => { view.run(1 / 60); return spots.at(-1); }, () => { arcs.length = 0; view.run(1 / 60); return arcs.length; });
   } finally {
     view.close();
     Element.prototype.getContext = getContext;
   }
 }
-test('화면: 이동·점프·거품을 함께 누르고, 떼지 않고 반대쪽으로 미끄러진다', () => open((view, at) => {
+test('화면: 이동·점프·거품을 함께 누르고, 떼지 않고 반대쪽으로 미끄러진다', () => open((view, at, bubbles) => {
   const [left, right, up, soap] = view.$('game').querySelectorAll('[data-key]');
   view.press('Enter');
   const home = at();
   view.point(right, 'pointerdown', 300, 200, 1);
+  assert.equal(bubbles(), 0);
   view.point(soap, 'pointerdown', 200, 200, 2);
+  assert.ok(bubbles() > 0, '거품 버튼');
   view.point(up, 'pointerdown', 200, 200, 3);
   view.run(0.3);
   const far = at();
@@ -327,8 +345,11 @@ test('화면: 이동·점프·거품을 함께 누르고, 떼지 않고 반대�
   view.run(0.1);
   assert.equal(at()[0], paused[0]);
 }));
-test('화면: 한 프레임보다 짧게 눌러도 점프하고, 누르고 있어도 한 번만 뛴다', () => open((view, at) => {
+test('화면: 한 프레임보다 짧게 눌러도 점프하고, 누르고 있어도 한 번만 뛴다. 거품도 짧게 눌러 나간다', () => open((view, at, bubbles) => {
   view.press('Enter');
+  assert.equal(bubbles(), 0);
+  view.press('Space');
+  assert.ok(bubbles() > 0, '짧게 누른 Space');
   const floor = at()[1];
   view.press('ArrowUp');
   view.run(0.2);

@@ -71,6 +71,7 @@ function step(game, run, firing) {
     game.bubbles = [];
     game.jump = 0;
     game.shot = false;
+    game.hero.safe = 0; // 깜박임이 꺼진 채로 멈추지 않게
     if (game.level < LEVELS.length) game.pause = 2;
     else game.over = game.won = true;
     return;
